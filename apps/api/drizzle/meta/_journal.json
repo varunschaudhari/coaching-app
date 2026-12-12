@@ -15,6 +15,13 @@
       "when": 1797066093366,
       "tag": "0001_foundations",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797066852879,
+      "tag": "0002_academics",
+      "breakpoints": true
     }
   ]
 }

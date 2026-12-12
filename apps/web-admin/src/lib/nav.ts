@@ -1,6 +1,16 @@
 import type { MessageKey } from '@coaching/i18n';
 import type { Permission } from '@coaching/types';
-import { LayoutDashboard, ScrollText, Send, Settings, Users, type LucideIcon } from 'lucide-react';
+import {
+  CalendarDays,
+  GraduationCap,
+  Layers,
+  LayoutDashboard,
+  ScrollText,
+  Send,
+  Settings,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -19,6 +29,19 @@ export interface NavGroup {
 /** The sidebar. Each feature module adds its pages here. */
 export const NAV: NavGroup[] = [
   { items: [{ to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
+  {
+    label: 'nav.academics',
+    items: [
+      { to: '/batches', label: 'nav.batches', icon: Layers, permission: 'timetable.read' },
+      {
+        to: '/timetable',
+        label: 'nav.timetable',
+        icon: CalendarDays,
+        permission: 'timetable.read',
+      },
+      { to: '/academics', label: 'nav.courses', icon: GraduationCap, permission: 'batches.manage' },
+    ],
+  },
   {
     label: 'nav.communication',
     items: [{ to: '/messages', label: 'nav.notices', icon: Send, permission: 'notices.send' }],
