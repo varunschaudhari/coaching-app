@@ -419,6 +419,54 @@ describeDb('fees: plans, GST, collection, receipts, refunds and online payment',
       );
       expect(payments).toHaveLength(2);
     });
+
+    it('takes payment on the hosted checkout page and returns to the app', async () => {
+      const returnUrl = 'coaching-parent://payment';
+      const bad = await t.call('parent', 'POST', '/payments/online/order', {
+        studentFeeId: fee.id,
+        amount: rupees(500),
+        returnUrl: 'https://evil.example/steal',
+      });
+      expect(bad.status).toBe(400);
+      const next = await t.ok<OnlineOrder>('parent', 'POST', '/payments/online/order', {
+        studentFeeId: fee.id,
+        amount: rupees(500),
+        returnUrl,
+      });
+      expect(next.checkoutUrl).toMatch(/\/pay\/order_test_\w+\?r=coaching-parent/);
+      const url = new URL(next.checkoutUrl!);
+      const path = `${url.pathname}${url.search}`;
+
+      const pageRes = await t.app.inject({ method: 'GET', url: path });
+      expect(pageRes.statusCode).toBe(200);
+      expect(pageRes.headers['content-security-policy']).toContain("default-src 'none'");
+      expect(pageRes.body).toContain('Test mode');
+      expect(pageRes.body).toContain('₹500');
+
+      // A link whose return address was changed is refused.
+      const tampered = path.replace('coaching-parent', 'coaching-student');
+      expect((await t.app.inject({ method: 'GET', url: tampered })).statusCode).toBe(403);
+
+      const pay = () =>
+        t.app.inject({
+          method: 'POST',
+          url: path.replace(`/pay/${next.orderId}`, `/pay/${next.orderId}/callback`),
+          payload: 'test=1',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        });
+      const res = await pay();
+      expect(res.statusCode).toBe(303);
+      expect(res.headers.location).toMatch(
+        /^coaching-parent:\/\/payment\?status=paid&receiptId=\d+$/,
+      );
+      const again = await pay();
+      expect(again.headers.location).toBe(res.headers.location);
+
+      const done = await t.app.inject({ method: 'GET', url: path });
+      expect(done.body).toContain('Already paid');
+      const payments = await t.ok<Payment[]>('owner', 'GET', '/payments?mode=online');
+      expect(payments).toHaveLength(3);
+    });
   });
 
   describe('reminders', () => {

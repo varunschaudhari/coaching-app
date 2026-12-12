@@ -8,6 +8,7 @@ import {
   feePlanBodySchema,
   formatRupees,
   idParamSchema,
+  isAllowedReturnUrl,
   onlineOrderBodySchema,
   onlineVerifyBodySchema,
   PAYMENT_MODES,
@@ -23,6 +24,7 @@ import { requireAuth, requirePermission } from '../../auth/guard';
 import type { Services } from '../../core/services';
 import { parseOrThrow } from '../../errors';
 import { actor, badRequest, can, forbidden, who } from '../../http';
+import { checkoutUrl, registerCheckoutRoutes } from './checkout';
 import type { FeesService } from './service';
 
 const collectPerm = requirePermission('fees.collect');
@@ -278,9 +280,14 @@ export function registerFeesRoutes(app: FastifyInstance, s: Services, fees: Fees
     const fee = await fees.getStudentFee(body.studentFeeId);
     await checkStudentAccess(request, fee.studentId);
     const me = actor(request);
+    if (body.returnUrl && !isAllowedReturnUrl(body.returnUrl, s.config.isProduction))
+      badRequest('This return link is not allowed.');
     const order = await fees.createOnlineOrder(body.studentFeeId, body.amount, me);
     reply.code(201);
-    return order;
+    return {
+      ...order,
+      checkoutUrl: body.returnUrl ? checkoutUrl(s, order.orderId, body.returnUrl) : null,
+    };
   });
 
   app.post('/payments/online/verify', { preHandler: requireAuth }, async (request) => {
@@ -306,6 +313,8 @@ export function registerFeesRoutes(app: FastifyInstance, s: Services, fees: Fees
     }
     return { payment, receiptId: out.receiptId };
   });
+
+  registerCheckoutRoutes(app, s, fees);
 
   // Razorpay's server-to-server webhook. It needs the exact raw body to check the signature,
   // so it lives in its own plugin with a raw JSON parser.
