@@ -53,7 +53,7 @@ export class FilesService {
     if (file.data.length > MAX_UPLOAD_BYTES) badRequest('Files can be up to 10 MB.');
     const mime = file.mime.toLowerCase();
     if (!(UPLOAD_MIME_TYPES as readonly string[]).includes(mime))
-      badRequest('Upload a PDF, a picture or an Office document.');
+      badRequest('Upload a PDF, a picture, an Office document or a voice note.');
     const magic = MAGIC.find((m) => m.mime === mime);
     if (magic && !magic.test(file.data)) badRequest("The file's contents don't match its type.");
     const name =

@@ -2,6 +2,7 @@ import { greetingKey } from '@coaching/i18n';
 import type { DashboardSummary, JobSummary } from '@coaching/types';
 import { useQuery } from '@tanstack/react-query';
 import {
+  MessageCircleQuestion,
   Activity,
   AlertTriangle,
   ArrowRight,
@@ -280,6 +281,13 @@ function Academics({ d, unmarked }: { d: DashboardSummary['academics']; unmarked
             label="Homework handed in, not checked"
             count={d.homeworkToCheck}
             tone="info"
+          />
+          <Todo
+            to="/doubts"
+            icon={MessageCircleQuestion}
+            label="Student doubts waiting for an answer"
+            count={d.doubtsOpen}
+            tone="warning"
           />
         </div>
         {d.upcomingTests.length ? (

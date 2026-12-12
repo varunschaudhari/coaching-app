@@ -1,4 +1,12 @@
-import type { ClassSession, MyAttendance, MyFees, MyHomework, MyTests } from '@coaching/types';
+import type {
+  ClassSession,
+  MyAttendance,
+  MyDoubts,
+  MyFees,
+  MyHomework,
+  MyLibrary,
+  MyTests,
+} from '@coaching/types';
 import { View } from 'react-native';
 import { ChildSwitcher, useFamily, useForChild, useGet } from '../hooks';
 import {
@@ -37,12 +45,18 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
   const fees = useGet<MyFees>('/me/fees');
   const hw = useGet<MyHomework>('/me/homework');
   const tests = useGet<MyTests>('/me/tests');
+  const library = useGet<MyLibrary>('/me/library');
+  const doubts = useGet<MyDoubts>('/me/doubts');
   const notices = useNotices();
 
   const myAtt = useForChild(att.data?.students);
   const myFees = useForChild(fees.data?.students);
   const myHw = useForChild(hw.data?.students);
   const myTests = useForChild(tests.data?.students);
+  const myLibrary = useForChild(library.data?.students)?.items ?? [];
+  const myDoubts = useForChild(doubts.data?.students)?.items ?? [];
+  const toWatch = myLibrary.filter((m) => m.kind === 'video' && !m.progress?.completed).length;
+  const answeredDoubts = myDoubts.filter((d) => d.status === 'answered').length;
 
   const batchIds = new Set(child?.batches.map((b) => b.id) ?? []);
   const todays = (sessions.data?.items ?? []).filter(
@@ -227,6 +241,31 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           </Card>
         </Section>
       ) : null}
+
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Card onPress={() => goTo('library')}>
+            <IconTile name="folder-open-outline" tone="brand" />
+            <T v="label" style={{ marginTop: space.sm }}>
+              Study material
+            </T>
+            <T v="caption">
+              {toWatch
+                ? `${toWatch} lecture${toWatch === 1 ? '' : 's'} to watch`
+                : `${myLibrary.length} shared`}
+            </T>
+          </Card>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Card onPress={() => goTo('doubts')}>
+            <IconTile name="help-buoy-outline" tone="info" />
+            <T v="label" style={{ marginTop: space.sm }}>
+              Doubts
+            </T>
+            <T v="caption">{answeredDoubts ? `${answeredDoubts} answered` : 'Ask your teacher'}</T>
+          </Card>
+        </View>
+      </Row>
 
       {unread.length ? (
         <Section title="New notices" action="All" onAction={() => goTo('notices')}>

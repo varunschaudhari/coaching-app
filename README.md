@@ -186,7 +186,7 @@ Defaults (edit `DEFAULT_ROLE_PERMISSIONS`, then run the seed, which only adds mi
 | ---------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
 | Owner      | Web admin              | everything                                                                                               |
 | Front desk | Web admin              | users.read, users.manage, enquiries, admissions, batches, timetable, attendance, fee collection, notices |
-| Teacher    | Teacher app, web admin | timetable, attendance, tests, homework                                                                   |
+| Teacher    | Teacher app, web admin | timetable, attendance, tests, homework, study material, answering doubts                                 |
 | Student    | Student app            | timetable                                                                                                |
 | Parent     | Parent app             | timetable                                                                                                |
 
@@ -209,6 +209,7 @@ merge them in order.
 | #7  | Tests: question bank with maths (KaTeX) by chapter and topic, paper tests with marks entry by subject, online tests with timer, shuffle and negative marking (taken in the student app, which comes in #9), ranks with ties and subject ranks, results to students and parents on WhatsApp, merit list CSV, question analysis, printable report cards with attendance                                                                                                                                                                                                                                                                                                                                                                                                                            | Ready for review |
 | #8  | Homework, syllabus, notices and reports: homework with files (PDF, photos, Office) for one or more batches, submissions from the student app (late ones flagged), checking by grade or marks with remarks and redo; syllabus tracking per batch from classes taken plus manual ticks, with pace against the year; notices to everyone, staff, families, batches or courses by app, WhatsApp or SMS, with pinning, expiry and read counts; a real dashboard for each role (admissions, collections chart, dues, today's classes, things to finish, low attendance); seven Excel reports (students, collections with GST split, dues, attendance, results, homework, enquiries)                                                                                                                    | Ready for review |
 | #9  | Student, parent and teacher apps on one shared package, in the institute's colours: phone OTP sign-in (password too for teachers); students and parents get a home screen with the next class, fees due, homework, latest result and new notices, a weekly timetable, attendance with how many classes can be missed, homework with photo or file hand-in, online tests with a timer, question palette, mark for review and autosave, results by subject with rank, notices, syllabus progress, fees with instalments, online payment through a secure page on the API, and GST receipts; parents switch between children; teachers get today's classes, tap-to-mark attendance, homework checking with grades and remarks, and syllabus ticking; push notifications once an Expo project is set | Ready for review |
+| #10 | Study material, recorded lectures and doubts: notes, practice sheets (DPP), PDFs, links and videos by subject and chapter for one or more batches, with a push to students when shared; recorded lectures from YouTube (unlisted) or VdoCipher (DRM, when an account is set up) on a protected player page with the student's name moving over the video, resume where they stopped, and watch progress per student; doubts asked from the app with photos or a voice note, sent to the subject's teacher in that batch, answered by text, photo or voice, with similar answered doubts suggested before asking and to the teacher, resolve and follow-up, an owner view of response times, and a dashboard count                                                                                | Ready for review |
 
 Defaults in use until the client decides otherwise: a neutral brand (change it in Settings →
 Branding), fees quoted excluding GST with 18% added on top, Razorpay in test mode, console stubs
@@ -246,5 +247,10 @@ Nothing here is paid for or signed up yet. The code works with stubs until these
   S3-compatible storage such as Cloudflare R2, which needs an account and a card.
 - **WhatsApp templates** for homework and notices (`homework_assigned`, `homework_checked`,
   `general_notice`) need Meta's approval like the others.
+- **VdoCipher** (paid, optional): for lectures that must not be downloaded, an account and its
+  API secret in `VDOCIPHER_API_SECRET`. Until then, use unlisted YouTube links; VdoCipher videos
+  play in a local test mode, and in production they stay switched off.
+- **WhatsApp templates** for study material and doubts (`material_added`, `staff_doubt_asked`)
+  need Meta's approval like the others.
 - **Website enquiry form**: the institute's website can post to `POST /public/enquiries`
   (student name, mobile, class, course, message). Whoever runs the website adds the form.

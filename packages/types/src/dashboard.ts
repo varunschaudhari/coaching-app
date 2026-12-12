@@ -45,6 +45,8 @@ export interface DashboardSummary {
     /** Held tests that still need marks or publishing. */
     testsToFinish: number;
     homeworkToCheck: number;
+    /** Doubts waiting for an answer from this teacher (all of them for the owner). */
+    doubtsOpen: number;
     /** Students under the attendance threshold over the last 30 days. */
     lowAttendance: Array<{ studentId: number; name: string; batchName: string; percent: number }>;
   };

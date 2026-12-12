@@ -6,7 +6,8 @@ import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { cn, Spinner } from './ui';
 
-const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt';
+const ACCEPT =
+  '.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.m4a,.mp3,.aac,.webm,.ogg';
 
 function FileIcon({ mime }: { mime: string }) {
   const cls = 'size-4 shrink-0 text-brand-600';

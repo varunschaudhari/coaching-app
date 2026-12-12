@@ -14,3 +14,5 @@ export * from './exams';
 export * from './homework';
 export * from './notices';
 export * from './dashboard';
+export * from './library';
+export * from './doubts';

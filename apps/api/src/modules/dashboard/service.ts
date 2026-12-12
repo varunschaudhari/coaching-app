@@ -19,6 +19,7 @@ import {
 } from '../../db/schema';
 import type { AttendanceService } from '../attendance/service';
 import type { FeesService } from '../fees/service';
+import type { DoubtsService } from '../library/doubts';
 import type { HomeworkService } from '../homework/service';
 
 export interface Viewer {
@@ -44,6 +45,7 @@ export class DashboardService {
     private readonly fees: FeesService,
     private readonly attendanceSvc: AttendanceService,
     private readonly homework: HomeworkService,
+    private readonly doubts: DoubtsService,
   ) {}
 
   private get db() {
@@ -297,6 +299,7 @@ export class DashboardService {
       })),
       testsToFinish: Number(toFinish?.n ?? 0),
       homeworkToCheck: canHomework ? await this.homework.toCheck(hwWho) : 0,
+      doubtsOpen: v.permissions.includes('doubts.answer') ? await this.doubts.openFor(hwWho) : 0,
       lowAttendance,
     };
   }

@@ -20,6 +20,8 @@ export const PERMISSIONS = [
   'refunds.approve',
   'tests.manage',
   'homework.manage',
+  'materials.manage', // study material and recorded lectures
+  'doubts.answer', // answer students' doubts
   'notices.send',
   'reports.view',
   'audit.read',
@@ -40,7 +42,14 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'fees.collect',
     'notices.send',
   ],
-  teacher: ['timetable.read', 'attendance.mark', 'tests.manage', 'homework.manage'],
+  teacher: [
+    'timetable.read',
+    'attendance.mark',
+    'tests.manage',
+    'homework.manage',
+    'materials.manage',
+    'doubts.answer',
+  ],
   student: ['timetable.read'],
   parent: ['timetable.read'],
 };

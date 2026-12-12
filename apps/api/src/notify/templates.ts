@@ -102,6 +102,18 @@ export const TEMPLATES = {
     text: 'Your {subject} live class starts at {time}. Join from the app.',
     whatsapp: 'live_starting',
   },
+  'material.added': {
+    title: 'New study material',
+    params: ['subject', 'title'],
+    text: 'New {subject} material in the library: {title}.',
+    whatsapp: 'material_added',
+  },
+  'doubt.asked': {
+    title: 'New doubt',
+    params: ['student', 'subject'],
+    text: '{student} asked a {subject} doubt. Open the app to answer it.',
+    whatsapp: 'staff_doubt_asked',
+  },
   'doubt.answered': {
     title: 'Doubt answered',
     params: ['chapter'],
