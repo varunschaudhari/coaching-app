@@ -36,6 +36,7 @@ export const mr: Dictionary = {
   'nav.dashboard': 'डॅशबोर्ड',
   'nav.enquiries': 'चौकशी',
   'nav.scholarships': 'शिष्यवृत्ती परीक्षा',
+  'nav.payroll': 'शिक्षक वेतन',
   'nav.admissions': 'प्रवेश',
   'nav.students': 'विद्यार्थी',
   'nav.batches': 'बॅच',

@@ -49,6 +49,15 @@ const ReportCardPage = lazy(() =>
 const RefundsPage = lazy(() =>
   import('./pages/FeesPage').then((m) => ({ default: m.RefundsPage })),
 );
+const PayrollPage = lazy(() =>
+  import('./pages/PayrollPage').then((m) => ({ default: m.PayrollPage })),
+);
+const PayrollRunPage = lazy(() =>
+  import('./pages/PayrollPage').then((m) => ({ default: m.PayrollRunPage })),
+);
+const PayslipPrintPage = lazy(() =>
+  import('./pages/PayslipPrintPage').then((m) => ({ default: m.PayslipPrintPage })),
+);
 const ReceiptPage = lazy(() =>
   import('./pages/ReceiptPage').then((m) => ({ default: m.ReceiptPage })),
 );
@@ -115,6 +124,8 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'students/:id', element: <StudentPage /> },
   { path: 'fees', element: <FeesPage />, permission: 'fees.collect' },
   { path: 'refunds', element: <RefundsPage />, permission: 'fees.collect' },
+  { path: 'payroll', element: <PayrollPage />, permission: 'payroll.manage' },
+  { path: 'payroll/:id', element: <PayrollRunPage />, permission: 'payroll.manage' },
   { path: 'academics', element: <AcademicsPage />, permission: 'batches.manage' },
   { path: 'batches', element: <BatchesPage />, permission: 'timetable.read' },
   { path: 'timetable', element: <TimetablePage />, permission: 'timetable.read' },
@@ -174,6 +185,17 @@ export function App() {
             <RequireAuth>
               <Suspense fallback={null}>
                 <PaperPrintPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
+        {/* Payslips too: the owner, or the teacher once the month is approved. */}
+        <Route
+          path="/payslips/:id"
+          element={
+            <RequireAuth>
+              <Suspense fallback={null}>
+                <PayslipPrintPage />
               </Suspense>
             </RequireAuth>
           }

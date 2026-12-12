@@ -25,6 +25,8 @@ import { registerLibraryRoutes } from './library/routes';
 import { LibraryService } from './library/service';
 import { registerLiveRoutes } from './live/routes';
 import { LiveService } from './live/service';
+import { registerPayrollRoutes } from './payroll/routes';
+import { PayrollService } from './payroll/service';
 import { registerPracticeRoutes } from './practice/routes';
 import { PracticeService } from './practice/service';
 import { registerScholarshipRoutes } from './scholarship/routes';
@@ -47,6 +49,7 @@ export interface Modules {
   live: LiveService;
   practice: PracticeService;
   scholarship: ScholarshipService;
+  payroll: PayrollService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -78,6 +81,7 @@ export function modulesFor(s: Services): Modules {
     fees.scholarshipAward = (studentId, candidateId) =>
       scholarship.awardFor(studentId, candidateId);
     fees.otherOrders.push({ complete: (o, p) => scholarship.completeOnline(o, p) });
+    const payroll = new PayrollService(s);
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -95,6 +99,7 @@ export function modulesFor(s: Services): Modules {
       live,
       practice,
       scholarship,
+      payroll,
       dashboard,
       reports,
     };
@@ -121,6 +126,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerLiveRoutes(app, s, m.live);
   registerPracticeRoutes(app, s, m.practice, m.attendance, m.admissions);
   registerScholarshipRoutes(app, s, m.scholarship);
+  registerPayrollRoutes(app, s, m.payroll);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 

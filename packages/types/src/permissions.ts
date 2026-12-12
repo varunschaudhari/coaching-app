@@ -26,6 +26,7 @@ export const PERMISSIONS = [
   'reports.view',
   'audit.read',
   'settings.manage',
+  'payroll.manage', // teacher pay rules, advances and monthly payslips
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
