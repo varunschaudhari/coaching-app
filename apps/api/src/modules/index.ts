@@ -5,6 +5,8 @@ import { registerAcademicsRoutes } from './academics/routes';
 import { AcademicsService, SESSION_HORIZON_DAYS } from './academics/service';
 import { registerAdmissionsRoutes } from './admissions/routes';
 import { AdmissionsService } from './admissions/service';
+import { registerAttendanceRoutes } from './attendance/routes';
+import { AttendanceService } from './attendance/service';
 import { registerFeesRoutes } from './fees/routes';
 import { FeesService } from './fees/service';
 import { registerSystemRoutes } from './system/routes';
@@ -14,6 +16,7 @@ export interface Modules {
   academics: AcademicsService;
   admissions: AdmissionsService;
   fees: FeesService;
+  attendance: AttendanceService;
 }
 
 const cache = new WeakMap<Services, Modules>();
@@ -28,7 +31,8 @@ export function modulesFor(s: Services): Modules {
     academics.myBatchIds = (userId, role, only) => admissions.myBatchIds(userId, role, only);
     academics.studentCounts = (ids) => admissions.studentCounts(ids);
     const fees = new FeesService(s, admissions);
-    m = { academics, admissions, fees };
+    const attendance = new AttendanceService(s, academics, admissions);
+    m = { academics, admissions, fees, attendance };
     cache.set(s, m);
   }
   return m;
@@ -44,6 +48,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerAcademicsRoutes(app, s, m.academics);
   registerAdmissionsRoutes(app, s, m.admissions, m.academics);
   registerFeesRoutes(app, s, m.fees);
+  registerAttendanceRoutes(app, s, m.attendance, m.admissions);
 }
 
 export function registerModuleJobs(s: Services) {
@@ -72,4 +77,17 @@ export function registerModuleJobs(s: Services) {
   });
   // Close online orders that were never paid.
   s.jobs.daily('fees.expire-orders', 2, () => m.fees.expireStaleOrders());
+  // Evening nudge to teachers who have not marked today's classes.
+  s.jobs.daily('attendance.unmarked', 19, async (today) => {
+    if (!(await s.settings.get('attendance')).unmarkedReminder) return;
+    for (const { teacherId, count } of await m.attendance.unmarkedByTeacher(today)) {
+      await s.notifier.notify({
+        template: 'attendance.unmarked',
+        params: { count: String(count) },
+        userIds: [teacherId],
+        channels: ['push'],
+        source: `unmarked:${today}`,
+      });
+    }
+  });
 }
