@@ -11,6 +11,7 @@ await build({
     migrate: 'src/scripts/migrate.ts',
     seed: 'src/scripts/seed.ts',
     'reset-password': 'src/scripts/reset-password.ts',
+    'set-password': 'src/scripts/set-password.ts',
     cron: 'src/scripts/cron.ts',
   },
   outdir: 'dist',

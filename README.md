@@ -183,6 +183,9 @@ it. Build the connection string as `mysql://CPANELUSER_dbuser:PASSWORD@localhost
    The seed prints the super admin's one-time password in this terminal only. Sign in with it and
    pick your own password. To give an account a new one-time password from the terminal (for
    example if the super admin forgets theirs), run `node dist/reset-password.cjs 98XXXXXXXX`.
+   To set a password you choose instead (it is never printed), run
+   `node dist/set-password.cjs 98XXXXXXXX <new password>`; in cPanel's _Run JS script_, pick
+   `set-password` and type the number and password as the parameters.
 
 6. Click _Restart_ on the app, then check `https://api.example.com/health`.
 7. cPanel → _Cron Jobs_: add a job every 2 minutes (`*/2 * * * *`) that runs the background work
