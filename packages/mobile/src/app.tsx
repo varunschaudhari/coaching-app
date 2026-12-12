@@ -19,6 +19,7 @@ import { FamilyHomeScreen } from './screens/Home';
 import { MyHomeworkScreen, TeacherHomeworkScreen } from './screens/Homework';
 import { LibraryScreen } from './screens/Library';
 import { LoginScreen } from './screens/Login';
+import { TeacherPayScreen } from './screens/Pay';
 import { MoreScreen, type MoreLink } from './screens/More';
 import { NoticesScreen, useNotices } from './screens/Notices';
 import { SyllabusScreen } from './screens/Syllabus';
@@ -132,6 +133,7 @@ function useTabs(role: AppRole): Tab[] {
         },
         more([
           { label: 'Syllabus', icon: 'library-outline', render: () => <TeacherSyllabusScreen /> },
+          { label: 'My pay', icon: 'wallet-outline', render: () => <TeacherPayScreen /> },
           noticeLink,
         ]),
       ];

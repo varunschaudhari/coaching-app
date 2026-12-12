@@ -2,6 +2,7 @@ import type { MessageKey } from '@coaching/i18n';
 import type { Permission } from '@coaching/types';
 import {
   Award,
+  Wallet,
   BarChart3,
   BookOpenCheck,
   CalendarCheck,
@@ -70,6 +71,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/fees', label: 'nav.fees', icon: IndianRupee, permission: 'fees.collect' },
       { to: '/refunds', label: 'nav.refunds', icon: RotateCcw, permission: 'fees.collect' },
+      { to: '/payroll', label: 'nav.payroll', icon: Wallet, permission: 'payroll.manage' },
     ],
   },
   {

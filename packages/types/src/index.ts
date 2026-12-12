@@ -19,3 +19,4 @@ export * from './doubts';
 export * from './live';
 export * from './practice';
 export * from './scholarship';
+export * from './payroll';
