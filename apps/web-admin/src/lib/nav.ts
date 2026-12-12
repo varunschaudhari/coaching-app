@@ -1,7 +1,11 @@
 import type { MessageKey } from '@coaching/i18n';
 import type { Permission } from '@coaching/types';
 import {
+  BarChart3,
+  BookOpenCheck,
   CalendarCheck,
+  ListChecks,
+  Megaphone,
   ClipboardList,
   Library,
   CalendarDays,
@@ -14,7 +18,6 @@ import {
   Layers,
   LayoutDashboard,
   ScrollText,
-  Send,
   Settings,
   Users,
   type LucideIcon,
@@ -75,12 +78,23 @@ export const NAV: NavGroup[] = [
       },
       { to: '/tests', label: 'nav.tests', icon: ClipboardList, permission: 'tests.manage' },
       { to: '/questions', label: 'nav.questions', icon: Library, permission: 'tests.manage' },
+      {
+        to: '/homework',
+        label: 'nav.homework',
+        icon: BookOpenCheck,
+        permission: 'homework.manage',
+      },
+      { to: '/syllabus', label: 'nav.syllabus', icon: ListChecks, permission: 'timetable.read' },
       { to: '/academics', label: 'nav.courses', icon: GraduationCap, permission: 'batches.manage' },
     ],
   },
   {
     label: 'nav.communication',
-    items: [{ to: '/messages', label: 'nav.notices', icon: Send, permission: 'notices.send' }],
+    items: [{ to: '/notices', label: 'nav.notices', icon: Megaphone, permission: 'notices.send' }],
+  },
+  {
+    label: 'nav.insights',
+    items: [{ to: '/reports', label: 'nav.reports', icon: BarChart3, permission: 'reports.view' }],
   },
   {
     label: 'nav.admin',

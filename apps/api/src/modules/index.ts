@@ -7,10 +7,19 @@ import { registerAdmissionsRoutes } from './admissions/routes';
 import { AdmissionsService } from './admissions/service';
 import { registerAttendanceRoutes } from './attendance/routes';
 import { AttendanceService } from './attendance/service';
+import { registerDashboardRoutes } from './dashboard/routes';
+import { ReportsService } from './dashboard/reports';
+import { DashboardService } from './dashboard/service';
 import { registerExamsRoutes } from './exams/routes';
 import { ExamsService } from './exams/service';
 import { registerFeesRoutes } from './fees/routes';
 import { FeesService } from './fees/service';
+import { registerFilesRoutes } from './files/routes';
+import { FilesService } from './files/service';
+import { NoticesService } from './homework/notices';
+import { registerHomeworkRoutes } from './homework/routes';
+import { HomeworkService } from './homework/service';
+import { SyllabusService } from './homework/syllabus';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
@@ -20,6 +29,12 @@ export interface Modules {
   fees: FeesService;
   attendance: AttendanceService;
   exams: ExamsService;
+  files: FilesService;
+  homework: HomeworkService;
+  syllabus: SyllabusService;
+  notices: NoticesService;
+  dashboard: DashboardService;
+  reports: ReportsService;
 }
 
 const cache = new WeakMap<Services, Modules>();
@@ -36,7 +51,25 @@ export function modulesFor(s: Services): Modules {
     const fees = new FeesService(s, admissions);
     const attendance = new AttendanceService(s, academics, admissions);
     const exams = new ExamsService(s, admissions, attendance);
-    m = { academics, admissions, fees, attendance, exams };
+    const files = new FilesService(s);
+    const homework = new HomeworkService(s, admissions, attendance, files);
+    const syllabus = new SyllabusService(s, attendance);
+    const notices = new NoticesService(s, files);
+    const dashboard = new DashboardService(s, fees, attendance, homework);
+    const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
+    m = {
+      academics,
+      admissions,
+      fees,
+      attendance,
+      exams,
+      files,
+      homework,
+      syllabus,
+      notices,
+      dashboard,
+      reports,
+    };
     cache.set(s, m);
   }
   return m;
@@ -54,6 +87,9 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerFeesRoutes(app, s, m.fees);
   registerAttendanceRoutes(app, s, m.attendance, m.admissions);
   registerExamsRoutes(app, s, m.exams, m.attendance, m.admissions);
+  registerFilesRoutes(app, m.files);
+  registerHomeworkRoutes(app, s, m.homework, m.syllabus, m.notices, m.admissions);
+  registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
 export function registerModuleJobs(s: Services) {
@@ -85,6 +121,10 @@ export function registerModuleJobs(s: Services) {
   // Online tests: submit attempts whose time ran out, on every run.
   s.jobs.schedule('tests.close-attempts', async () => {
     await m.exams.closeExpiredAttempts();
+  });
+  // Uploads that were never attached to homework, a submission or a notice.
+  s.jobs.daily('files.clean-orphans', 3, async () => {
+    await m.files.cleanOrphans();
   });
   // Evening nudge to teachers who have not marked today's classes.
   s.jobs.daily('attendance.unmarked', 19, async (today) => {
