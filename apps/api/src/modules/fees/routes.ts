@@ -50,6 +50,17 @@ export function registerFeesRoutes(app: FastifyInstance, s: Services, fees: Fees
 
   // ---------------- Plans ----------------
 
+  /** The few fee settings the desk needs for previews. */
+  app.get('/fees/settings', { preHandler: collectPerm }, async () => {
+    const cfg = await s.settings.get('fees');
+    return {
+      gstRatePercent: cfg.gstRatePercent,
+      discountApprovalPercent: cfg.discountApprovalPercent,
+      onlineEnabled: fees.gateway.enabled,
+      testMode: fees.gateway.testMode,
+    };
+  });
+
   app.get('/fee-plans', { preHandler: collectPerm }, () => fees.listPlans());
 
   app.post('/fee-plans', { preHandler: managePerm }, async (request, reply) => {

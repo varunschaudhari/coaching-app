@@ -193,12 +193,13 @@ a minute.
 Each module is its own pull request, stacked on the one before. None are merged; review and
 merge them in order.
 
-| PR  | Module                                                                                                                                                                                                                          | State            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| #1  | Monorepo, phone OTP login, roles, CI, cPanel deploy                                                                                                                                                                             | Ready for review |
-| #2  | Foundations: settings, audit log, cron job runner, MSG91 / WhatsApp / Expo push behind interfaces, brand theme, Hindi and Marathi language packs, new admin design                                                              | Ready for review |
-| #3  | Academics: centres, rooms, academic years, courses, subjects with chapters and topics, batches with teachers, weekly timetable with clash checks, dated classes (cancel, move, extra, mark taken)                               | Ready for review |
-| #4  | Front desk: enquiry pipeline with follow-ups, demo lectures, duplicate check, website form, funnel report; admission wizard with consents and admission numbers; students, parents (siblings share a login) and batch enrolment | Ready for review |
+| PR  | Module                                                                                                                                                                                                                                                                                                                                                                       | State            |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| #1  | Monorepo, phone OTP login, roles, CI, cPanel deploy                                                                                                                                                                                                                                                                                                                          | Ready for review |
+| #2  | Foundations: settings, audit log, cron job runner, MSG91 / WhatsApp / Expo push behind interfaces, brand theme, Hindi and Marathi language packs, new admin design                                                                                                                                                                                                           | Ready for review |
+| #3  | Academics: centres, rooms, academic years, courses, subjects with chapters and topics, batches with teachers, weekly timetable with clash checks, dated classes (cancel, move, extra, mark taken)                                                                                                                                                                            | Ready for review |
+| #4  | Front desk: enquiry pipeline with follow-ups, demo lectures, duplicate check, website form, funnel report; admission wizard with consents and admission numbers; students, parents (siblings share a login) and batch enrolment                                                                                                                                              | Ready for review |
+| #5  | Fees: fee plans in instalments, discounts with owner approval above a limit, 18% GST added per instalment (CGST and SGST, or IGST), collection by cash, UPI, card, cheque or transfer, numbered GST receipts to print or save as PDF, voids, refunds with credit notes, dues list with reminders, collections report, Razorpay online payment (test mode until keys are set) | Ready for review |
 
 Defaults in use until the client decides otherwise: a neutral brand (change it in Settings →
 Branding), fees quoted excluding GST with 18% added on top, Razorpay in test mode, console stubs
@@ -214,7 +215,13 @@ Nothing here is paid for or signed up yet. The code works with stubs until these
 - **WhatsApp Business** through MSG91: a number, Meta business verification, and approval of the
   templates listed in `apps/api/src/notify/templates.ts` (same names and parameter order).
 - **Razorpay**: business account and KYC; live keys go in `RAZORPAY_KEY_ID`,
-  `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
+  `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. In the Razorpay dashboard, add a webhook
+  to `https://api.<your-domain>/webhooks/razorpay` for `payment.captured` and `payment.failed`,
+  with the same secret. Until the keys are set, online payment runs in a local test mode, and
+  in production it stays switched off.
+- **GST details**: the institute's legal name, GSTIN, PAN and state go in Settings → Institute,
+  and the receipt prefix and GST rate in Settings → Fees. A CA should confirm the SAC code
+  (999293 by default) and whether the fees are taxable for this institute.
 - **Google Play** developer account (one-time fee) for the three Android apps, and an Expo account
   for EAS builds. Apple developer account only if iOS is wanted.
 - **Domain and Cloudflare**: the admin and `api.` subdomain on the client's cPanel plan, with

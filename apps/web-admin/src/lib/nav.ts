@@ -2,6 +2,8 @@ import type { MessageKey } from '@coaching/i18n';
 import type { Permission } from '@coaching/types';
 import {
   CalendarDays,
+  IndianRupee,
+  RotateCcw,
   GraduationCap,
   Inbox,
   UserPlus,
@@ -43,6 +45,13 @@ export const NAV: NavGroup[] = [
         permission: 'admissions.manage',
       },
       { to: '/students', label: 'nav.students', icon: UsersRound, permission: 'users.read' },
+    ],
+  },
+  {
+    label: 'nav.finance',
+    items: [
+      { to: '/fees', label: 'nav.fees', icon: IndianRupee, permission: 'fees.collect' },
+      { to: '/refunds', label: 'nav.refunds', icon: RotateCcw, permission: 'fees.collect' },
     ],
   },
   {
