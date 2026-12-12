@@ -312,4 +312,6 @@ export interface AcademicsLookups {
   subjects: Array<{ id: number; name: string; code: string; color: string | null }>;
   teachers: Array<{ id: number; name: string }>;
   batches: Array<{ id: number; name: string; code: string; courseId: number }>;
+  /** Owners, front desk and teachers, for assigning work such as enquiries. */
+  staff: Array<{ id: number; name: string; role: string }>;
 }

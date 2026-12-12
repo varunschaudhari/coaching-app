@@ -3,6 +3,9 @@ import type { Permission } from '@coaching/types';
 import {
   CalendarDays,
   GraduationCap,
+  Inbox,
+  UserPlus,
+  UsersRound,
   Layers,
   LayoutDashboard,
   ScrollText,
@@ -29,6 +32,19 @@ export interface NavGroup {
 /** The sidebar. Each feature module adds its pages here. */
 export const NAV: NavGroup[] = [
   { items: [{ to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
+  {
+    label: 'nav.frontDesk',
+    items: [
+      { to: '/enquiries', label: 'nav.enquiries', icon: Inbox, permission: 'enquiries.manage' },
+      {
+        to: '/admissions/new',
+        label: 'nav.admissions',
+        icon: UserPlus,
+        permission: 'admissions.manage',
+      },
+      { to: '/students', label: 'nav.students', icon: UsersRound, permission: 'users.read' },
+    ],
+  },
   {
     label: 'nav.academics',
     items: [

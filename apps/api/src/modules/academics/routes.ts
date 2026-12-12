@@ -98,7 +98,7 @@ export function registerAcademicsRoutes(
 
   /** Everything the forms need for their dropdowns, in one call. */
   app.get('/academics/lookups', { preHandler: read }, async (): Promise<AcademicsLookups> => {
-    const [c, r, y, co, su, te, ba] = await Promise.all([
+    const [c, r, y, co, su, te, ba, st] = await Promise.all([
       db.select().from(centres).orderBy(asc(centres.name)),
       roomList(),
       db.select().from(academicYears).orderBy(asc(academicYears.startsOn)),
@@ -131,8 +131,24 @@ export function registerAcademicsRoutes(
         .from(batches)
         .where(eq(batches.isActive, true))
         .orderBy(asc(batches.name)),
+      db
+        .select({ id: users.id, name: users.name, role: users.role })
+        .from(users)
+        .where(
+          and(inArray(users.role, ['owner', 'front_desk', 'teacher']), eq(users.isActive, true)),
+        )
+        .orderBy(asc(users.name)),
     ]);
-    return { centres: c, rooms: r, years: y, courses: co, subjects: su, teachers: te, batches: ba };
+    return {
+      centres: c,
+      rooms: r,
+      years: y,
+      courses: co,
+      subjects: su,
+      teachers: te,
+      batches: ba,
+      staff: st,
+    };
   });
 
   // ---------- Centres and rooms ----------
