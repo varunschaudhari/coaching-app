@@ -1,4 +1,5 @@
 import { StudentAttendanceCard } from '../components/attendance';
+import { StudentChaptersCard } from '../components/StudentChaptersCard';
 import { StudentTestsCard } from '../components/StudentTestsCard';
 import { StudentFeesCard } from '../components/fees';
 import {
@@ -418,12 +419,7 @@ export function StudentPage() {
               </p>
             ) : null}
           </Card>
-          <Card title="Coming up here">
-            <p className="text-sm text-slate-500">
-              Fees, attendance and test results for {s.name.split(' ')[0]} will show on this page as
-              those modules are added.
-            </p>
-          </Card>
+          <StudentChaptersCard studentId={s.id} name={s.name.split(' ')[0]!} />
         </div>
       </div>
 

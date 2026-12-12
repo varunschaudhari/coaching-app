@@ -9,7 +9,17 @@ import {
   type QuestionType,
 } from '@coaching/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { BookOpenCheck, Copy, Eye, EyeOff, Library, Pencil, Plus } from 'lucide-react';
+import {
+  BookOpenCheck,
+  Copy,
+  Eye,
+  EyeOff,
+  Library,
+  Pencil,
+  Plus,
+  Upload,
+  Wand2,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
   DIFFICULTY_TONE,
@@ -18,10 +28,12 @@ import {
   QuestionView,
   useChapters,
 } from '../components/exams';
+import { QuestionImportModal } from '../components/QuestionImport';
 import {
   Alert,
   Badge,
   Button,
+  ButtonLink,
   Card,
   EmptyState,
   IconButton,
@@ -49,6 +61,7 @@ export function QuestionsPage() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ q?: Question; key: number } | null>(null);
   const [showAnswers, setShowAnswers] = useState(true);
+  const [importing, setImporting] = useState(false);
   const chapters = useChapters(numOrNull(subjectId));
 
   const query = {
@@ -85,9 +98,17 @@ export function QuestionsPage() {
         title="Question bank"
         description="Questions by chapter and topic, ready to drop into online tests. Maths renders as you type."
         actions={
-          <Button icon={Plus} onClick={() => setEditing({ key: Date.now() })}>
-            New question
-          </Button>
+          <>
+            <ButtonLink to="/papers" variant="secondary" icon={Wand2}>
+              Generate a paper
+            </ButtonLink>
+            <Button variant="secondary" icon={Upload} onClick={() => setImporting(true)}>
+              Import
+            </Button>
+            <Button icon={Plus} onClick={() => setEditing({ key: Date.now() })}>
+              New question
+            </Button>
+          </>
         }
       />
       <Toolbar>
@@ -240,6 +261,7 @@ export function QuestionsPage() {
           defaultSubjectId={numOrNull(subjectId) ?? undefined}
         />
       ) : null}
+      {importing ? <QuestionImportModal onClose={() => setImporting(false)} /> : null}
     </>
   );
 }

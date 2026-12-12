@@ -636,7 +636,7 @@ function Paper({ attempt }: { attempt: Attempt }) {
   );
 }
 
-function NumericAnswer({
+export function NumericAnswer({
   value,
   onChange,
 }: {

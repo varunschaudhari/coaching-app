@@ -2,6 +2,7 @@ import type {
   ClassSession,
   MyAttendance,
   MyDoubts,
+  MyPractice,
   MyFees,
   MyHomework,
   MyLibrary,
@@ -48,6 +49,7 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
   const tests = useGet<MyTests>('/me/tests');
   const library = useGet<MyLibrary>('/me/library');
   const doubts = useGet<MyDoubts>('/me/doubts');
+  const practice = useGet<MyPractice>('/me/practice');
   const notices = useNotices();
 
   const myAtt = useForChild(att.data?.students);
@@ -58,6 +60,7 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
   const myDoubts = useForChild(doubts.data?.students)?.items ?? [];
   const toWatch = myLibrary.filter((m) => m.kind === 'video' && !m.progress?.completed).length;
   const answeredDoubts = myDoubts.filter((d) => d.status === 'answered').length;
+  const weakCount = useForChild(practice.data?.students)?.weak.length ?? 0;
 
   const batchIds = new Set(child?.batches.map((b) => b.id) ?? []);
   const todays = (sessions.data?.items ?? []).filter(
@@ -270,6 +273,20 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           </Card>
         </View>
       </Row>
+
+      <Card onPress={() => goTo('practice')} style={{ marginTop: space.md }}>
+        <Row>
+          <IconTile name="barbell-outline" tone={weakCount ? 'warn' : 'good'} />
+          <View style={{ flex: 1 }}>
+            <T v="heading">Practice</T>
+            <T v="small">
+              {weakCount
+                ? `${weakCount} chapter${weakCount === 1 ? '' : 's'} to work on`
+                : 'Ten quick questions, checked as you go'}
+            </T>
+          </View>
+        </Row>
+      </Card>
 
       {unread.length ? (
         <Section title="New notices" action="All" onAction={() => goTo('notices')}>

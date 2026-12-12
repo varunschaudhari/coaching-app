@@ -53,6 +53,15 @@ const LibraryPage = lazy(() =>
   import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })),
 );
 const LivePage = lazy(() => import('./pages/LivePage').then((m) => ({ default: m.LivePage })));
+const PapersPage = lazy(() =>
+  import('./pages/PapersPage').then((m) => ({ default: m.PapersPage })),
+);
+const PaperPrintPage = lazy(() =>
+  import('./pages/PaperPrintPage').then((m) => ({ default: m.PaperPrintPage })),
+);
+const ChaptersPage = lazy(() =>
+  import('./pages/ChaptersPage').then((m) => ({ default: m.ChaptersPage })),
+);
 const DoubtsPage = lazy(() =>
   import('./pages/DoubtsPage').then((m) => ({ default: m.DoubtsPage })),
 );
@@ -109,6 +118,8 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'doubts', element: <DoubtsPage />, permission: 'doubts.answer' },
   { path: 'doubts/:id', element: <DoubtPage />, permission: 'doubts.answer' },
   { path: 'live', element: <LivePage />, permission: 'attendance.mark' },
+  { path: 'papers', element: <PapersPage />, permission: 'tests.manage' },
+  { path: 'chapters', element: <ChaptersPage />, permission: 'tests.manage' },
   { path: 'syllabus', element: <SyllabusPage />, permission: 'timetable.read' },
   { path: 'syllabus/:batchId', element: <BatchSyllabusPage />, permission: 'timetable.read' },
   { path: 'notices', element: <NoticesPage />, permission: 'notices.send' },
@@ -133,6 +144,16 @@ export function App() {
             <RequireAuth>
               <Suspense fallback={null}>
                 <ReceiptPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/print/paper"
+          element={
+            <RequireAuth>
+              <Suspense fallback={null}>
+                <PaperPrintPage />
               </Suspense>
             </RequireAuth>
           }

@@ -52,16 +52,23 @@ export function TestModal({
   onClose,
   test,
   onSaved,
+  initialQuestions,
+  initialName,
 }: {
   open: boolean;
   onClose: () => void;
   test?: TestDetail;
   onSaved?: (t: TestDetail) => void;
+  /** Start a new online test with these questions, such as a generated paper. */
+  initialQuestions?: Question[];
+  initialName?: string;
 }) {
   const lookups = useLookups();
-  const [name, setName] = useState(test?.name ?? '');
+  const [name, setName] = useState(test?.name ?? initialName ?? '');
   const [kind, setKind] = useState<TestKind>(test?.kind ?? 'weekly');
-  const [mode, setMode] = useState<TestMode>(test?.mode ?? 'offline');
+  const [mode, setMode] = useState<TestMode>(
+    test?.mode ?? (initialQuestions?.length ? 'online' : 'offline'),
+  );
   const [batchIds, setBatchIds] = useState<number[]>(test?.batches.map((b) => b.id) ?? []);
   const [date, setDate] = useState(test?.date ?? todayIst());
   const [startTime, setStartTime] = useState(test?.startTime ?? '');
@@ -78,7 +85,13 @@ export function TestModal({
       question: q,
       marks: String(q.testMarks),
       negative: String(q.testNegative),
-    })) ?? [],
+    })) ??
+      initialQuestions?.map((q) => ({
+        question: q,
+        marks: String(q.marks),
+        negative: String(q.negative),
+      })) ??
+      [],
   );
   const locked = Boolean(test && test.entered > 0 && test.mode === 'online');
 

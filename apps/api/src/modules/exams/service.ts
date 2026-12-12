@@ -197,6 +197,14 @@ export class ExamsService {
     return this.toQuestion(row);
   }
 
+  /** Questions by id, in the order asked. */
+  async questionsByIds(ids: number[]): Promise<Question[]> {
+    if (!ids.length) return [];
+    const rows = await this.questionSelect().where(inArray(questions.id, ids));
+    const byId = new Map(rows.map((r) => [r.q.id, this.toQuestion(r)]));
+    return ids.map((id) => byId.get(id)).filter((q): q is Question => !!q);
+  }
+
   private async checkTaxonomy(q: QuestionInput) {
     const [subject] = await this.db.select().from(subjects).where(eq(subjects.id, q.subjectId));
     if (!subject) badRequest('Pick a subject.');

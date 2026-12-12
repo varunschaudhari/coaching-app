@@ -5,6 +5,7 @@ import type {
   Question,
   ReportCard,
   Student,
+  StudentChapters,
   TestDetail,
   TestResults,
 } from '@coaching/types';
@@ -482,5 +483,15 @@ describeDb('tests: question bank, marks, ranks, online tests, report cards', () 
       numericAnswer: 1,
     });
     expect(changed.status).toBe(409);
+  });
+
+  it('counts online test answers in the chapter analytics', async () => {
+    const ch = await t.ok<StudentChapters>('student', 'GET', `/students/${kabir.id}/chapters`);
+    expect(ch.chapters.reduce((n, c) => n + c.attempted, 0)).toBe(3);
+    expect(ch.chapters.map((c) => c.subjectName).sort()).toEqual([
+      'Chemistry',
+      'Physics',
+      'Physics',
+    ]);
   });
 });

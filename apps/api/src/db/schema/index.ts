@@ -8,3 +8,4 @@ export * from './exams';
 export * from './learning';
 export * from './library';
 export * from './live';
+export * from './practice';
