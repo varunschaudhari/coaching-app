@@ -42,6 +42,20 @@ export class JobQueue {
     this.handlers.set(type, { run, onGiveUp });
   }
 
+  /**
+   * Runs once a day, on the first cron tick at or after `hourIst` (India time). The run is a
+   * normal job keyed by the date, so it retries on failure and never runs twice for one day.
+   */
+  daily(type: string, hourIst: number, run: (istDate: string) => Promise<void>) {
+    this.register(type, async (payload) => run((payload as { date: string }).date));
+    this.schedule(type, async (now) => {
+      const ist = new Date(now.getTime() + 330 * 60_000);
+      if (ist.getUTCHours() < hourIst) return;
+      const date = ist.toISOString().slice(0, 10);
+      await this.enqueue(type, { date }, { uniqueKey: `${type}:${date}` });
+    });
+  }
+
   schedule(name: string, fn: Schedule) {
     this.schedules.set(name, fn);
   }

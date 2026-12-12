@@ -1,13 +1,16 @@
 import type { FastifyInstance } from 'fastify';
-import { istDate, addDays } from '@coaching/types';
+import { addDays } from '@coaching/types';
 import type { Services } from '../core/services';
 import { registerAcademicsRoutes } from './academics/routes';
 import { AcademicsService, SESSION_HORIZON_DAYS } from './academics/service';
+import { registerAdmissionsRoutes } from './admissions/routes';
+import { AdmissionsService } from './admissions/service';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
 export interface Modules {
   academics: AcademicsService;
+  admissions: AdmissionsService;
 }
 
 const cache = new WeakMap<Services, Modules>();
@@ -15,7 +18,13 @@ const cache = new WeakMap<Services, Modules>();
 export function modulesFor(s: Services): Modules {
   let m = cache.get(s);
   if (!m) {
-    m = { academics: new AcademicsService(s) };
+    const academics = new AcademicsService(s);
+    const admissions = new AdmissionsService(s);
+    // Academics knows nothing about students; admissions tells it who is in each batch.
+    academics.audience = (batchId) => admissions.batchAudience(batchId);
+    academics.myBatchIds = (userId, role, only) => admissions.myBatchIds(userId, role, only);
+    academics.studentCounts = (ids) => admissions.studentCounts(ids);
+    m = { academics, admissions };
     cache.set(s, m);
   }
   return m;
@@ -29,6 +38,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   const m = modulesFor(s);
   registerSystemRoutes(app, s);
   registerAcademicsRoutes(app, s, m.academics);
+  registerAdmissionsRoutes(app, s, m.admissions, m.academics);
 }
 
 export function registerModuleJobs(s: Services) {
@@ -36,8 +46,19 @@ export function registerModuleJobs(s: Services) {
   // Housekeeping: keep the jobs table small.
   s.jobs.schedule('jobs.prune', () => s.jobs.prune());
   // Keep the next four weeks of classes in the table, for apps and attendance.
-  s.jobs.schedule('academics.sessions', async () => {
-    const today = istDate(s.now());
+  s.jobs.daily('academics.sessions', 0, async (today) => {
     await m.academics.ensureSessions(today, addDays(today, SESSION_HORIZON_DAYS));
+  });
+  // Morning digest of enquiry follow-ups for each staff member.
+  s.jobs.daily('enquiries.followups', 9, async (today) => {
+    for (const { userId, count } of await m.admissions.dueFollowUpsByStaff(today)) {
+      await s.notifier.notify({
+        template: 'followup.due',
+        params: { count: String(count) },
+        userIds: [userId],
+        channels: ['push'],
+        source: `followups:${today}`,
+      });
+    }
   });
 }
