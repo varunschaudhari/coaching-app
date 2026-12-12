@@ -10,6 +10,7 @@ await build({
     server: 'src/server.ts',
     migrate: 'src/scripts/migrate.ts',
     seed: 'src/scripts/seed.ts',
+    cron: 'src/scripts/cron.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.cjs' },

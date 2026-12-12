@@ -3,16 +3,23 @@ import { buildApp } from '../src/app';
 import { hashPassword } from '../src/auth/crypto';
 import { DEFAULT_OTP_POLICY, type AppConfig } from '../src/config';
 import { createMemoryRepositories } from '../src/repositories/memory';
-import type { SmsProvider } from '../src/sms/provider';
+import type { SmsProvider } from '../src/notify/providers';
 
 export const STAFF_PASSWORD = 'correct horse battery';
 
 export class FakeSms implements SmsProvider {
+  readonly name = 'fake';
   sent: Array<{ phone: string; code: string }> = [];
+  texts: Array<{ phone: string; text: string }> = [];
   fail = false;
   async sendOtp(phone: string, code: string) {
     if (this.fail) throw new Error('provider down');
     this.sent.push({ phone, code });
+  }
+  async sendText(phone: string, text: string) {
+    if (this.fail) throw new Error('provider down');
+    this.texts.push({ phone, text });
+    return {};
   }
   lastCode(phone: string) {
     const code = this.sent.filter((s) => s.phone === phone).at(-1)?.code;
@@ -40,6 +47,16 @@ export const testConfig: AppConfig = {
   corsOrigins: ['http://localhost:5173'],
   sessionTtlMs: 30 * 24 * 60 * 60_000,
   smsProvider: 'console',
+  whatsappProvider: 'console',
+  pushProvider: 'console',
+  msg91: {},
+  uploadDir: '/tmp/coaching-test-uploads',
+  publicApiUrl: 'http://api.test',
+  razorpay: {
+    keyId: 'rzp_test_dummykey',
+    keySecret: 'test_key_secret',
+    webhookSecret: 'test_webhook_secret',
+  },
   otp: DEFAULT_OTP_POLICY,
 };
 

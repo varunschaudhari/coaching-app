@@ -1,8 +1,9 @@
-import { DEFAULT_ROLE_PERMISSIONS, ROLES, normalizeIndianMobile } from '@coaching/types';
+import { normalizeIndianMobile } from '@coaching/types';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '../auth/crypto';
 import { createDb } from '../db/client';
-import { rolePermissions, users } from '../db/schema';
+import { users } from '../db/schema';
+import { seedRolePermissions } from '../db/seed-permissions';
 import { loadDotEnv } from './env';
 
 // Adds any missing default role permissions (never removes ones you added)
@@ -14,11 +15,8 @@ async function main() {
 
   const { db, pool } = createDb(url);
   try {
-    const rows = ROLES.flatMap((role) =>
-      DEFAULT_ROLE_PERMISSIONS[role].map((permission) => ({ role, permission })),
-    );
-    await db.insert(rolePermissions).ignore().values(rows);
-    console.log(`Role permissions checked (${rows.length} defaults).`);
+    const count = await seedRolePermissions(db);
+    console.log(`Role permissions checked (${count} defaults).`);
 
     const { OWNER_NAME, OWNER_PHONE, OWNER_PASSWORD } = process.env;
     if (!OWNER_PHONE) {

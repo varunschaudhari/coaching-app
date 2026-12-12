@@ -5,8 +5,13 @@ import { hashPassword } from '../auth/crypto';
 import { toPublicUser } from '../auth/service';
 import { AppError, parseOrThrow } from '../errors';
 import { PhoneTakenError, type Repositories } from '../repositories/types';
+import type { Services } from '../core/services';
 
-export function registerUserRoutes(app: FastifyInstance, repos: Repositories) {
+export function registerUserRoutes(
+  app: FastifyInstance,
+  repos: Repositories,
+  services: Services | null,
+) {
   app.get('/users', { preHandler: requirePermission('users.read') }, async () => {
     const users = await repos.users.list();
     return { users: users.map(toPublicUser) };
@@ -41,6 +46,14 @@ export function registerUserRoutes(app: FastifyInstance, repos: Repositories) {
         { userId: user.id, role: user.role, by: request.auth!.user.id },
         'User created',
       );
+      await services?.audit.log({
+        actorId: request.auth!.user.id,
+        ip: request.ip,
+        action: staff ? 'staff.create' : 'user.create',
+        entity: 'user',
+        entityId: user.id,
+        summary: `Added ${user.name} as ${user.role}`,
+      });
       return reply.status(201).send(toPublicUser(user));
     } catch (error) {
       if (error instanceof PhoneTakenError) {

@@ -1,0 +1,34 @@
+import type { MessageKey } from '@coaching/i18n';
+import type { Permission } from '@coaching/types';
+import { LayoutDashboard, ScrollText, Send, Settings, Users, type LucideIcon } from 'lucide-react';
+
+export interface NavItem {
+  to: string;
+  label: MessageKey;
+  icon: LucideIcon;
+  /** Shown only to roles with this permission. */
+  permission?: Permission;
+  end?: boolean;
+}
+
+export interface NavGroup {
+  label?: MessageKey;
+  items: NavItem[];
+}
+
+/** The sidebar. Each feature module adds its pages here. */
+export const NAV: NavGroup[] = [
+  { items: [{ to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
+  {
+    label: 'nav.communication',
+    items: [{ to: '/messages', label: 'nav.notices', icon: Send, permission: 'notices.send' }],
+  },
+  {
+    label: 'nav.admin',
+    items: [
+      { to: '/users', label: 'nav.users', icon: Users, permission: 'users.read' },
+      { to: '/settings', label: 'nav.settings', icon: Settings, permission: 'settings.manage' },
+      { to: '/audit', label: 'nav.audit', icon: ScrollText, permission: 'audit.read' },
+    ],
+  },
+];
