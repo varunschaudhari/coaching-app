@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignFeeBodySchema, formatDay, spreadDiscount } from '../src';
+import { assignFeeBodySchema, formatDay, isAllowedReturnUrl, spreadDiscount } from '../src';
 
 describe('spreadDiscount', () => {
   it('splits a discount in proportion and keeps the sum exact', () => {
@@ -36,5 +36,16 @@ describe('formatDay', () => {
   it('writes dates the way people read them', () => {
     expect(formatDay('2026-12-05')).toBe('5 Dec 2026');
     expect(formatDay('2027-01-31')).toBe('31 Jan 2027');
+  });
+});
+
+describe('isAllowedReturnUrl', () => {
+  it('allows the apps’ own links, and Expo Go only while developing', () => {
+    expect(isAllowedReturnUrl('coaching-parent://payment', true)).toBe(true);
+    expect(isAllowedReturnUrl('coaching-student://fees/pay', true)).toBe(true);
+    expect(isAllowedReturnUrl('exp://192.168.1.20:8081/--/payment', true)).toBe(false);
+    expect(isAllowedReturnUrl('exp://192.168.1.20:8081/--/payment', false)).toBe(true);
+    expect(isAllowedReturnUrl('https://evil.example/', false)).toBe(false);
+    expect(isAllowedReturnUrl('coaching-parent://pay?x=<script>', false)).toBe(false);
   });
 });

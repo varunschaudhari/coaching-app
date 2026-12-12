@@ -7,11 +7,36 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
-      "package": "com.coaching.parent"
+      "package": "com.coaching.parent",
+      "permissions": ["CAMERA"]
     },
     "ios": {
       "bundleIdentifier": "com.coaching.parent",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#4f46e5"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lets you attach photos of your work to homework.",
+          "cameraPermission": "Lets you take a photo of your work to hand in homework."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
     }
   }
 }

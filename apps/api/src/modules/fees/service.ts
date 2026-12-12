@@ -1027,6 +1027,44 @@ export class FeesService {
       description: `${fee.title} for ${student!.name}`,
       prefill: { name: payer.name, contact: payer.phone },
       testMode: this.gateway.testMode,
+      checkoutUrl: null,
+    };
+  }
+
+  /** What the hosted checkout page shows for an order. */
+  async checkoutInfo(orderId: string) {
+    const [p] = await this.db
+      .select({
+        id: payments.id,
+        amount: payments.amount,
+        status: payments.status,
+        studentFeeId: payments.studentFeeId,
+        receivedBy: payments.receivedBy,
+        studentName: students.name,
+      })
+      .from(payments)
+      .innerJoin(students, eq(students.id, payments.studentId))
+      .where(eq(payments.gatewayOrderId, orderId));
+    if (!p) notFound('Payment');
+    const fee = await this.getStudentFee(p.studentFeeId);
+    const institute = await this.s.settings.get('institute');
+    const [payer] = p.receivedBy
+      ? await this.db
+          .select({ name: users.name, phone: users.phone })
+          .from(users)
+          .where(eq(users.id, p.receivedBy))
+      : [];
+    return {
+      paymentId: p.id,
+      orderId,
+      amount: p.amount,
+      status: p.status,
+      payerId: p.receivedBy,
+      title: `${fee.title} for ${p.studentName}`,
+      institute: institute.name,
+      keyId: this.gateway.keyId,
+      testMode: this.gateway.testMode,
+      prefill: { name: payer?.name ?? '', contact: payer?.phone ?? '' },
     };
   }
 

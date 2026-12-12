@@ -272,7 +272,18 @@ export const onlineOrderBodySchema = z.object({
   studentFeeId: idSchema,
   /** Defaults to everything that is due now (overdue plus the next instalment). */
   amount: paiseSchema.optional(),
+  /**
+   * The app's own link to come back to after the hosted checkout, such as
+   * coaching-parent://payment. The checkout adds ?status=paid|cancelled|failed.
+   */
+  returnUrl: z.string().max(200).optional(),
 });
+
+/** Links the apps may return to after paying: their own schemes, and Expo Go while developing. */
+export function isAllowedReturnUrl(url: string, production: boolean): boolean {
+  if (/^coaching-(student|parent|teacher):\/\/[\w\-./]*$/.test(url)) return true;
+  return !production && /^exp(\+[\w-]+)?:\/\/[\w\-.:/~]*$/.test(url);
+}
 
 export interface OnlineOrder {
   paymentId: number;
@@ -285,6 +296,8 @@ export interface OnlineOrder {
   prefill: { name: string; contact: string };
   /** True when no Razorpay keys are set: the checkout is simulated. */
   testMode: boolean;
+  /** A page on the API that runs the checkout in the phone's browser, when a returnUrl was given. */
+  checkoutUrl: string | null;
 }
 
 export const onlineVerifyBodySchema = z.object({

@@ -1,23 +1,11 @@
-import { ROLE_LABELS } from '@coaching/types';
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import { api } from './src/api';
+import { CoachingApp } from '@coaching/mobile';
 
-// Minimal shell. Sign-in, attendance, results and fees come in the mobile milestone.
+// Everything lives in @coaching/mobile; this app only says who it is for and where the API is.
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Coaching Parent</Text>
-      <Text style={styles.subtitle}>For: {ROLE_LABELS.parent}</Text>
-      <Text style={styles.muted}>API: {api.baseUrl}</Text>
-      <StatusBar style="auto" />
-    </View>
+    <CoachingApp
+      role="parent"
+      apiUrl={process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000'}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
-  title: { fontSize: 24, fontWeight: '600' },
-  subtitle: { fontSize: 16 },
-  muted: { fontSize: 12, color: '#64748b' },
-});

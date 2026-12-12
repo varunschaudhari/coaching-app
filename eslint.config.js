@@ -29,7 +29,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web-admin/**/*.{ts,tsx}', 'apps/{student,teacher,parent}/**/*.{ts,tsx}'],
+    files: [
+      'apps/web-admin/**/*.{ts,tsx}',
+      'apps/{student,teacher,parent}/**/*.{ts,tsx}',
+      'packages/mobile/**/*.{ts,tsx}',
+    ],
     languageOptions: {
       globals: { ...globals.browser },
     },
