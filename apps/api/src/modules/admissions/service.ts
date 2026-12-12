@@ -52,6 +52,7 @@ import {
   users,
 } from '../../db/schema';
 import { badRequest, conflict, notFound } from '../../http';
+import { enquiryInCentres, studentInCentres } from '../centres/service';
 
 type AdmissionInput = z.infer<typeof admissionBodySchema>;
 type EnquiryQuery = z.infer<typeof enquiryQuerySchema>;
@@ -357,8 +358,12 @@ export class AdmissionsService {
 
   // ---------------- Students ----------------
 
-  async listStudents(q: StudentQuery): Promise<Page<StudentListItem>> {
+  async listStudents(
+    q: StudentQuery,
+    scope: number[] | null = null,
+  ): Promise<Page<StudentListItem>> {
     const where: SQL[] = [];
+    if (scope) where.push(studentInCentres(students.id, scope));
     if (q.status) where.push(eq(students.status, q.status));
     if (q.q) {
       const needle = `%${q.q.replace(/[%_]/g, '')}%`;
@@ -556,8 +561,10 @@ export class AdmissionsService {
   async listEnquiries(
     q: EnquiryQuery,
     meId: number,
+    scope: number[] | null = null,
   ): Promise<Page<Enquiry> & { counts: Record<string, number> }> {
     const where: SQL[] = [];
+    if (scope) where.push(enquiryInCentres(scope));
     if (q.status === 'open') where.push(inArray(enquiries.status, [...OPEN]));
     else if (q.status) where.push(eq(enquiries.status, q.status));
     if (q.assignedTo)

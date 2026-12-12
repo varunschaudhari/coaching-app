@@ -127,8 +127,11 @@ export class AcademicsService {
 
   // ---------- Batches ----------
 
-  async listBatches(filter: { courseId?: number; activeOnly?: boolean } = {}): Promise<Batch[]> {
+  async listBatches(
+    filter: { courseId?: number; activeOnly?: boolean; centreIds?: number[] } = {},
+  ): Promise<Batch[]> {
     const where: SQL[] = [];
+    if (filter.centreIds) where.push(inArray(batches.centreId, filter.centreIds));
     if (filter.courseId) where.push(eq(batches.courseId, filter.courseId));
     if (filter.activeOnly) where.push(eq(batches.isActive, true));
     const rows = await this.db

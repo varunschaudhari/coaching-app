@@ -28,6 +28,7 @@ import { errorMessage } from '../lib/errors';
 import { formatDate } from '../lib/format';
 import { lookupsKey, toOptions, useLookups, useSave } from '../lib/hooks';
 import { useCan } from '../lib/session';
+import { useCentre } from '../lib/centre';
 
 const MODE_LABEL: Record<BatchMode, string> = {
   offline: 'In centre',
@@ -38,9 +39,10 @@ const MODE_TONE: Record<BatchMode, Tone> = { offline: 'neutral', online: 'info',
 
 export function BatchesPage() {
   const canManage = useCan('batches.manage');
+  const centre = useCentre();
   const batches = useQuery({
-    queryKey: ['batches'],
-    queryFn: () => api.get<{ items: Batch[] }>('/batches'),
+    queryKey: ['batches', centre.centreId],
+    queryFn: () => api.get<{ items: Batch[] }>(`/batches?${centre.query}`),
   });
   const lookups = useLookups();
   const [q, setQ] = useState('');

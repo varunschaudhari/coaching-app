@@ -50,6 +50,7 @@ import {
   notFound,
   who,
 } from '../../http';
+import type { CentresService } from '../centres/service';
 import { MAX_RANGE_DAYS, type AcademicsService } from './service';
 
 const manage = requirePermission('batches.manage');
@@ -85,6 +86,7 @@ export function registerAcademicsRoutes(
   app: FastifyInstance,
   s: Services,
   academics: AcademicsService,
+  centreScope: CentresService,
 ) {
   const db = s.db;
   const audit = (
@@ -417,16 +419,18 @@ export function registerAcademicsRoutes(
     const q = parseOrThrow(
       z.object({
         courseId: idSchema.optional(),
+        centreId: idSchema.optional(),
         active: z.enum(['true', 'false']).optional(),
       }),
       request.query,
     );
+    const me = actor(request);
     const items = await academics.listBatches({
       courseId: q.courseId,
       activeOnly: q.active === 'true',
+      centreIds: (await centreScope.scope(me, q.centreId)) ?? undefined,
     });
     // Teachers see only the batches they teach.
-    const me = actor(request);
     if (!can(request, 'batches.manage') && me.role === 'teacher') {
       return { items: items.filter((b) => b.teachers.some((t) => t.teacherId === me.id)) };
     }

@@ -54,6 +54,7 @@ import { api } from '../lib/api';
 import { formatDate, formatRupees, todayIst } from '../lib/format';
 import { toOptions, useLookups, useSave } from '../lib/hooks';
 import { useCan } from '../lib/session';
+import { useCentre } from '../lib/centre';
 
 type Tab = 'dues' | 'collections' | 'plans';
 
@@ -102,11 +103,13 @@ function Dues() {
     setFilterState({ ...filter, ...patch });
     setSelected(new Set());
   };
+  const { centreId } = useCentre();
   const params = new URLSearchParams({ when: filter.when, days: '30' });
+  if (centreId) params.set('centreId', String(centreId));
   if (filter.batchId) params.set('batchId', filter.batchId);
   if (filter.q) params.set('q', filter.q);
   const dues = useQuery({
-    queryKey: [...feesKey, 'dues', filter],
+    queryKey: [...feesKey, 'dues', filter, centreId],
     queryFn: () => api.get<DueRow[]>(`/fees/dues?${params}`),
   });
   const remind = useSave({

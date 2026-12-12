@@ -226,6 +226,7 @@ export const duesQuerySchema = z.object({
   when: z.enum(['overdue', 'upcoming', 'all']).default('all'),
   days: z.coerce.number().int().min(1).max(120).default(30),
   batchId: idSchema.optional(),
+  centreId: idSchema.optional(),
   q: z.string().trim().max(100).optional(),
 });
 

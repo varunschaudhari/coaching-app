@@ -61,6 +61,7 @@ import { errorMessage } from '../lib/errors';
 import { formatDate, todayIst } from '../lib/format';
 import { toOptions, useLookups, useSave } from '../lib/hooks';
 import { useCan } from '../lib/session';
+import { useCentre } from '../lib/centre';
 
 export const STUDENT_TONE: Record<StudentStatus, Tone> = {
   active: 'success',
@@ -96,7 +97,9 @@ export function StudentsPage() {
   const setQ = setFilter('q');
   const setBatchId = setFilter('batchId');
   const setStatus = setFilter('status');
+  const centre = useCentre();
   const params = [
+    centre.query,
     q.trim() ? `q=${encodeURIComponent(q.trim())}` : '',
     batchId ? `batchId=${batchId}` : '',
     status ? `status=${status}` : '',

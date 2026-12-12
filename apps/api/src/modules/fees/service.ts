@@ -44,6 +44,7 @@ import {
 } from '../../db/schema';
 import { badRequest, conflict, forbidden, notFound } from '../../http';
 import type { AdmissionsService } from '../admissions/service';
+import { studentInCentres } from '../centres/service';
 import { PaymentGateway } from './gateway';
 
 type Tx = Parameters<Parameters<Services['db']['transaction']>[0]>[0];
@@ -731,7 +732,7 @@ export class FeesService {
 
   // ---------------- Dues and reports ----------------
 
-  async dues(q: DuesQuery): Promise<DueRow[]> {
+  async dues(q: DuesQuery, scope: number[] | null = null): Promise<DueRow[]> {
     const today = this.today();
     const where: SQL[] = [
       eq(studentFees.status, 'active'),
@@ -750,6 +751,7 @@ export class FeesService {
       where.push(
         sql`${students.id} in (select student_id from enrollments where batch_id = ${q.batchId} and status = 'active')`,
       );
+    if (scope) where.push(studentInCentres(students.id, scope));
     if (q.q) {
       const needle = `%${q.q.replace(/[%_]/g, '')}%`;
       where.push(sql`(${students.name} like ${needle} or ${students.admissionNo} like ${needle})`);
