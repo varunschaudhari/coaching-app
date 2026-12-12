@@ -11,6 +11,7 @@ import { useApi } from '../api';
 import { useGet, useWrite } from '../hooks';
 import { addDays, formatDate, formatTime, greeting, nextClass, nowHhmm, todayIst } from '../logic';
 import { useNav } from '../nav';
+import { TeacherQrScreen } from './Qr';
 import { useUser } from '../session';
 import { ink, radius, space, tones, useTheme, type Tone } from '../theme';
 import {
@@ -300,6 +301,23 @@ export function MarkAttendanceScreen({ sessionId }: { sessionId: number }) {
           <Stat label="Not marked" value={String(unmarked)} />
         </Row>
       </Card>
+      {a.editable && a.session.date === todayIst() ? (
+        <Button
+          label="Show QR code for students to scan"
+          icon="qr-code-outline"
+          variant="secondary"
+          size="md"
+          style={{ marginTop: space.md }}
+          onPress={() =>
+            nav.push('QR attendance', () => (
+              <TeacherQrScreen
+                sessionId={sessionId}
+                title={`${a.session.subjectName} · ${a.session.batchName}`}
+              />
+            ))
+          }
+        />
+      ) : null}
       {!a.editable ? (
         <Notice tone="warn">
           This class is too old to change. Ask the office if something is wrong.

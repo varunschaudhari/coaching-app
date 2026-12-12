@@ -20,6 +20,7 @@ import { MyHomeworkScreen, TeacherHomeworkScreen } from './screens/Homework';
 import { LibraryScreen } from './screens/Library';
 import { LoginScreen } from './screens/Login';
 import { LeaderboardScreen } from './screens/Leaderboard';
+import { ScanQrScreen } from './screens/Qr';
 import { TeacherPayScreen } from './screens/Pay';
 import { MoreScreen, type MoreLink } from './screens/More';
 import { NoticesScreen, useNotices } from './screens/Notices';
@@ -85,6 +86,11 @@ function useTabs(role: AppRole): Tab[] {
       label: 'Leaderboard and badges',
       icon: 'trophy-outline',
       render: () => <LeaderboardScreen />,
+    };
+    const scanQrLink: MoreLink = {
+      label: 'Scan class QR',
+      icon: 'qr-code-outline',
+      render: () => <ScanQrScreen />,
     };
     const doubtsLink: MoreLink = {
       label: 'Doubts',
@@ -176,6 +182,7 @@ function useTabs(role: AppRole): Tab[] {
           render: () => <TestsScreen canAttempt />,
         },
         more([
+          scanQrLink,
           libraryLink,
           practiceLink,
           leaderboardLink,

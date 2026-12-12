@@ -38,3 +38,39 @@ export const attendanceSheets = mysqlTable('attendance_sheets', {
   markedAt: ts('marked_at').notNull(),
   updatedAt: updatedAt(),
 });
+
+/** A class's QR code while scanning is open. The secret makes codes that change every 20 s. */
+export const qrWindows = mysqlTable('qr_windows', {
+  sessionId: ref('session_id')
+    .primaryKey()
+    .references(() => classSessions.id, { onDelete: 'cascade' }),
+  secret: varchar('secret', { length: 64 }).notNull(),
+  openedBy: ref('opened_by').references(() => users.id, { onDelete: 'set null' }),
+  openedAt: ts('opened_at').notNull(),
+  closesAt: ts('closes_at').notNull(),
+  closedAt: ts('closed_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** One scan per student per class. */
+export const qrScans = mysqlTable(
+  'qr_scans',
+  {
+    id: id(),
+    sessionId: ref('session_id')
+      .notNull()
+      .references(() => classSessions.id, { onDelete: 'cascade' }),
+    studentId: ref('student_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    userId: ref('user_id').references(() => users.id, { onDelete: 'set null' }),
+    status: mysqlEnum('status', ['present', 'late']).notNull(),
+    deviceId: varchar('device_id', { length: 64 }),
+    scannedAt: ts('scanned_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('qr_scans_session_student_uq').on(t.sessionId, t.studentId),
+    index('qr_scans_device_idx').on(t.sessionId, t.deviceId),
+  ],
+);
