@@ -164,4 +164,15 @@ export const hi: Dictionary = {
   'greeting.morning': 'सुप्रभात, {name}',
   'greeting.afternoon': 'नमस्ते, {name}',
   'greeting.evening': 'शुभ संध्या, {name}',
+
+  'pwa.install': 'ऐप इंस्टॉल करें',
+  'pwa.installed': 'ऐप इंस्टॉल हो गया। इसे होम स्क्रीन या ऐप सूची से खोलें।',
+  'pwa.updateTitle': 'नया संस्करण तैयार है',
+  'pwa.updateBody': 'इसे उपयोग करने के लिए रीलोड करें। पहले खुला फ़ॉर्म सेव कर लें।',
+  'pwa.reload': 'रीलोड करें',
+  'pwa.offline': 'आप ऑफ़लाइन हैं। ऐप खुलता है, पर सूचियों और सेव करने के लिए इंटरनेट चाहिए।',
+  'pwa.iosTitle': 'होम स्क्रीन पर जोड़ें',
+  'pwa.iosStep1': 'Safari में शेयर बटन दबाएँ।',
+  'pwa.iosStep2': '“होम स्क्रीन पर जोड़ें” चुनें, फिर जोड़ें दबाएँ।',
+  'pwa.gotIt': 'ठीक है',
 };

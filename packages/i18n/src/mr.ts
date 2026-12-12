@@ -166,4 +166,15 @@ export const mr: Dictionary = {
   'greeting.morning': 'सुप्रभात, {name}',
   'greeting.afternoon': 'नमस्कार, {name}',
   'greeting.evening': 'शुभ संध्याकाळ, {name}',
+
+  'pwa.install': 'ॲप इंस्टॉल करा',
+  'pwa.installed': 'ॲप इंस्टॉल झाले. ते होम स्क्रीन किंवा ॲप यादीतून उघडा.',
+  'pwa.updateTitle': 'नवीन आवृत्ती तयार आहे',
+  'pwa.updateBody': 'वापरण्यासाठी रीलोड करा. आधी उघडा फॉर्म सेव्ह करा.',
+  'pwa.reload': 'रीलोड करा',
+  'pwa.offline': 'तुम्ही ऑफलाइन आहात. ॲप उघडते, पण याद्या आणि सेव्ह करण्यासाठी इंटरनेट हवे.',
+  'pwa.iosTitle': 'होम स्क्रीनवर जोडा',
+  'pwa.iosStep1': 'Safari मधील शेअर बटण दाबा.',
+  'pwa.iosStep2': '“होम स्क्रीनवर जोडा” निवडा, मग जोडा दाबा.',
+  'pwa.gotIt': 'ठीक आहे',
 };

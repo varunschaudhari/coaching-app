@@ -35,4 +35,6 @@ export function applyBrandColors(primary: string, accent: string) {
   const accentPalette = buildPalette(accent);
   root.style.setProperty('--accent-500', accentPalette[500]);
   root.style.setProperty('--accent-600', accentPalette[600]);
+  // The installed app's title bar and Android's status bar follow the brand colour too.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', primary);
 }

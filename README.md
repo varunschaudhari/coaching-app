@@ -205,6 +205,10 @@ Every later deploy: upload `deploy/api/` again, run `node dist/migrate.cjs`, and
 Upload the contents of `deploy/public_html/` (including the hidden `.htaccess`) into
 `public_html/`. Put Cloudflare's free plan in front of the domain for caching and SSL.
 
+The web admin is an installable app (PWA): staff can add it to a phone's home screen or install it
+on a computer, and it opens fast even on a weak connection. Always upload the new `.htaccess` with
+it, because it stops browsers keeping an old `sw.js`. See [docs/pwa.md](docs/pwa.md).
+
 ## Roles and permissions
 
 Defaults (edit `DEFAULT_ROLE_PERMISSIONS`, then run the seed, which only adds missing rows):

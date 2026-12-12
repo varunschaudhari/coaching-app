@@ -186,6 +186,17 @@ export const en = {
   'greeting.morning': 'Good morning, {name}',
   'greeting.afternoon': 'Good afternoon, {name}',
   'greeting.evening': 'Good evening, {name}',
+
+  'pwa.install': 'Install app',
+  'pwa.installed': 'App installed. Open it from your home screen or apps list.',
+  'pwa.updateTitle': 'A new version is ready',
+  'pwa.updateBody': 'Reload to start using it. Save any open form first.',
+  'pwa.reload': 'Reload',
+  'pwa.offline': 'You are offline. The app opens, but lists and saving need the internet.',
+  'pwa.iosTitle': 'Add to your home screen',
+  'pwa.iosStep1': 'Tap the Share button in Safari.',
+  'pwa.iosStep2': 'Choose “Add to Home Screen”, then tap Add.',
+  'pwa.gotIt': 'Got it',
 } as const;
 
 export type MessageKey = keyof typeof en;

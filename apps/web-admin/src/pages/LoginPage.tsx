@@ -4,6 +4,7 @@ import { BarChart3, CalendarCheck, IndianRupee, KeyRound, ShieldCheck } from 'lu
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { BrandMark } from '../components/Layout';
+import { InstallButton } from '../components/Pwa';
 import { Alert, Button, Input } from '../components/ui';
 import { api } from '../lib/api';
 import { useBranding } from '../lib/branding';
@@ -149,6 +150,7 @@ export function LoginPage() {
           {t('auth.forgot')}
         </p>
       </form>
+      <InstallButton className="mt-6 w-full" />
     </AuthLayout>
   );
 }
