@@ -3,7 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { JobQueue } from '../core/jobs';
 import type { SettingsService } from '../core/settings';
 import type { Database } from '../db/client';
-import { notificationLogs, pushTokens, users } from '../db/schema';
+import { notificationLogs, pushTokens, userPreferences, users } from '../db/schema';
 import type { NotificationProviders } from './providers';
 import { renderTemplate, type TemplateKey } from './templates';
 
@@ -65,6 +65,14 @@ export class Notifier {
         : [];
 
     const msg = renderTemplate(input.template, input.params);
+    // Push messages go in each person's own language; WhatsApp and SMS use the approved English.
+    const locales = new Map<number, string>();
+    if (channels.includes('push') && ids.length)
+      for (const p of await this.db
+        .select({ userId: userPreferences.userId, locale: userPreferences.locale })
+        .from(userPreferences)
+        .where(inArray(userPreferences.userId, ids)))
+        locales.set(p.userId, p.locale);
     let queued = 0;
     let skipped = 0;
     for (const user of recipients) {
@@ -82,6 +90,11 @@ export class Notifier {
           to = user.phone;
           enabled = channel === 'whatsapp' ? cfg.whatsappEnabled : true;
         }
+        const pushLocale = (user.id !== null && locales.get(user.id)) || null;
+        const pushMsg =
+          channel === 'push' && pushLocale && pushLocale !== 'en'
+            ? renderTemplate(input.template, input.params, pushLocale)
+            : msg;
         const ok = enabled && user.isActive;
         const [row] = await this.db
           .insert(notificationLogs)
@@ -91,7 +104,8 @@ export class Notifier {
             to,
             template: input.template,
             params: input.params,
-            body: channel === 'push' ? `${msg.title}: ${msg.text}` : msg.text,
+            body: channel === 'push' ? `${pushMsg.title}: ${pushMsg.text}` : msg.text,
+            locale: channel === 'push' ? pushLocale : null,
             status: ok ? 'queued' : 'skipped',
             provider: this.providers[channel].name,
             source: input.source ?? null,
@@ -118,7 +132,11 @@ export class Notifier {
       .where(eq(notificationLogs.id, logId));
     if (!log || log.status !== 'queued') return;
     const params = log.params;
-    const msg = renderTemplate(log.template as TemplateKey, params);
+    const msg = renderTemplate(
+      log.template as TemplateKey,
+      params,
+      log.channel === 'push' ? log.locale : 'en',
+    );
     try {
       let providerMessageId: string | undefined;
       if (log.channel === 'push') {

@@ -380,6 +380,9 @@ importers:
       '@coaching/api-client':
         specifier: workspace:*
         version: link:../api-client
+      '@coaching/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@coaching/theme':
         specifier: workspace:*
         version: link:../theme

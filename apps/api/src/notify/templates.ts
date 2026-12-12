@@ -1,3 +1,5 @@
+import { isMessageLocale, TEMPLATE_TRANSLATIONS } from './translations';
+
 /**
  * Message templates. Each one has a push title, a plain-text body (used for SMS and as the
  * WhatsApp fallback) and the name of the WhatsApp template that has to be approved in the
@@ -182,11 +184,21 @@ export function render(text: string, params: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => params[k] ?? m);
 }
 
-export function renderTemplate(key: TemplateKey, params: Record<string, string>) {
+/**
+ * The message for a template. `locale` changes the push title and text where a translation
+ * exists; the WhatsApp template and its parameters are always the approved English ones.
+ */
+export function renderTemplate(
+  key: TemplateKey,
+  params: Record<string, string>,
+  locale: string | null = 'en',
+) {
   const t: TemplateDef = TEMPLATES[key];
+  const tr =
+    isMessageLocale(locale) && locale !== 'en' ? TEMPLATE_TRANSLATIONS[locale][key] : undefined;
   return {
-    title: render(t.title, params),
-    text: render(t.text, params),
+    title: render(tr?.title ?? t.title, params),
+    text: render(tr?.text ?? t.text, params),
     whatsapp: t.whatsapp,
     whatsappParams: t.params.map((p) => params[p] ?? ''),
   };

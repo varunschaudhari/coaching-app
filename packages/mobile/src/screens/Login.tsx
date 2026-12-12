@@ -9,22 +9,19 @@ import {
   type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LOCALE_LABELS, LOCALES } from '@coaching/i18n';
 import { errorMessage, useApi } from '../api';
+import { useI18n } from '../i18n';
 import type { AppRole } from '../logic';
 import { useSession } from '../session';
 import { ink, radius, space, useTheme } from '../theme';
-import { Button, Field, Notice, T } from '../ui';
-
-const COPY: Record<AppRole, { who: string; hello: string }> = {
-  student: { who: 'Student', hello: 'Classes, tests, homework and results in one place.' },
-  parent: { who: 'Parent', hello: "Your child's attendance, results and fees, as they happen." },
-  teacher: { who: 'Teacher', hello: 'Your classes, attendance and homework checking on the go.' },
-};
+import { Button, Chip, Field, Notice, T } from '../ui';
 
 export function LoginScreen({ role }: { role: AppRole }) {
   const api = useApi();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t, locale, setLocale } = useI18n();
   const { signIn, wrongApp } = useSession();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
@@ -37,14 +34,14 @@ export function LoginScreen({ role }: { role: AppRole }) {
 
   useEffect(() => {
     if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(timer);
   }, [wait]);
 
   const sendCode = async () => {
     setError(null);
     if (!normalizeIndianMobile(phone)) {
-      setError('Enter the 10-digit mobile number the institute has for you.');
+      setError(t('mobile.login.badPhone'));
       return;
     }
     setBusy(true);
@@ -64,7 +61,7 @@ export function LoginScreen({ role }: { role: AppRole }) {
   const verify = async () => {
     setError(null);
     if (code.length !== OTP_LENGTH) {
-      setError(`Enter the ${OTP_LENGTH}-digit code from the SMS.`);
+      setError(t('mobile.login.badCode', { count: OTP_LENGTH }));
       return;
     }
     setBusy(true);
@@ -99,16 +96,28 @@ export function LoginScreen({ role }: { role: AppRole }) {
           {theme.institute.name}
         </T>
         <T v="body" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
-          {COPY[role].hello}
+          {t(`mobile.login.hello.${role}`)}
         </T>
       </View>
       <View style={[styles.sheet, { paddingBottom: insets.bottom + space.xl }]}>
-        <T v="label">{COPY[role].who} sign in</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <T v="label" style={{ flex: 1 }}>
+            {t(`mobile.login.title.${role}`)}
+          </T>
+          {LOCALES.map((l) => (
+            <Chip
+              key={l}
+              label={LOCALE_LABELS[l]}
+              active={l === locale}
+              onPress={() => setLocale(l)}
+            />
+          ))}
+        </View>
         {wrongApp ? <Notice tone="warn">{wrongApp}</Notice> : null}
         {step === 'phone' ? (
           <>
             <Field
-              label="Mobile number"
+              label={t('mobile.login.mobile')}
               placeholder="98765 43210"
               keyboardType="phone-pad"
               autoComplete="tel"
@@ -118,25 +127,29 @@ export function LoginScreen({ role }: { role: AppRole }) {
               onChangeText={setPhone}
               onSubmitEditing={() => void sendCode()}
               error={error}
-              hint="We'll send a code by SMS. Use the number you gave at admission."
+              hint={t('mobile.login.phoneHint')}
             />
-            <Button label="Send code" onPress={() => void sendCode()} loading={busy} />
+            <Button
+              label={t('mobile.login.sendCode')}
+              onPress={() => void sendCode()}
+              loading={busy}
+            />
           </>
         ) : (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <T v="small" style={{ flex: 1 }}>
-                Enter the code sent to {phone}.
+                {t('mobile.login.codeSent', { phone })}
               </T>
               <Pressable onPress={() => setStep('phone')} hitSlop={8} accessibilityRole="button">
                 <T v="small" color={theme.brand[700]} style={{ fontWeight: '600' }}>
-                  Change number
+                  {t('mobile.login.changeNumber')}
                 </T>
               </Pressable>
             </View>
             <Field
               ref={codeRef}
-              label="Code"
+              label={t('mobile.login.code')}
               placeholder="••••••"
               keyboardType="number-pad"
               autoComplete="sms-otp"
@@ -149,7 +162,7 @@ export function LoginScreen({ role }: { role: AppRole }) {
             />
             {role === 'teacher' ? (
               <Field
-                label="Password"
+                label={t('mobile.login.password')}
                 secureTextEntry
                 autoComplete="current-password"
                 textContentType="password"
@@ -159,9 +172,11 @@ export function LoginScreen({ role }: { role: AppRole }) {
                 error={error}
               />
             ) : null}
-            <Button label="Sign in" onPress={() => void verify()} loading={busy} />
+            <Button label={t('mobile.login.signIn')} onPress={() => void verify()} loading={busy} />
             <Button
-              label={wait > 0 ? `Send again in ${wait}s` : 'Send the code again'}
+              label={
+                wait > 0 ? t('mobile.login.resendIn', { seconds: wait }) : t('mobile.login.resend')
+              }
               variant="ghost"
               disabled={wait > 0 || busy}
               onPress={() => void sendCode()}
