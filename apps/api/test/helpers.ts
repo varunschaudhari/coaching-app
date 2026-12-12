@@ -52,11 +52,8 @@ export const testConfig: AppConfig = {
   msg91: {},
   uploadDir: '/tmp/coaching-test-uploads',
   publicApiUrl: 'http://api.test',
-  razorpay: {
-    keyId: 'rzp_test_dummykey',
-    keySecret: 'test_key_secret',
-    webhookSecret: 'test_webhook_secret',
-  },
+  // No keys: the payment gateway runs in its built-in test mode.
+  razorpay: {},
   otp: DEFAULT_OTP_POLICY,
 };
 

@@ -22,6 +22,13 @@ const BatchesPage = lazy(() =>
 const EnquiriesPage = lazy(() =>
   import('./pages/EnquiriesPage').then((m) => ({ default: m.EnquiriesPage })),
 );
+const FeesPage = lazy(() => import('./pages/FeesPage').then((m) => ({ default: m.FeesPage })));
+const RefundsPage = lazy(() =>
+  import('./pages/FeesPage').then((m) => ({ default: m.RefundsPage })),
+);
+const ReceiptPage = lazy(() =>
+  import('./pages/ReceiptPage').then((m) => ({ default: m.ReceiptPage })),
+);
 const MessagesPage = lazy(() =>
   import('./pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
 );
@@ -46,6 +53,8 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'students', element: <StudentsPage />, permission: 'users.read' },
   // Teachers, parents and students may open a profile they are linked to; the API checks.
   { path: 'students/:id', element: <StudentPage /> },
+  { path: 'fees', element: <FeesPage />, permission: 'fees.collect' },
+  { path: 'refunds', element: <RefundsPage />, permission: 'fees.collect' },
   { path: 'academics', element: <AcademicsPage />, permission: 'batches.manage' },
   { path: 'batches', element: <BatchesPage />, permission: 'timetable.read' },
   { path: 'timetable', element: <TimetablePage />, permission: 'timetable.read' },
@@ -62,6 +71,17 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* Receipts print on a page of their own, without the sidebar. */}
+        <Route
+          path="/receipts/:id"
+          element={
+            <RequireAuth>
+              <Suspense fallback={null}>
+                <ReceiptPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
         <Route
           element={
             <RequireAuth>

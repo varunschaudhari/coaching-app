@@ -5,12 +5,15 @@ import { registerAcademicsRoutes } from './academics/routes';
 import { AcademicsService, SESSION_HORIZON_DAYS } from './academics/service';
 import { registerAdmissionsRoutes } from './admissions/routes';
 import { AdmissionsService } from './admissions/service';
+import { registerFeesRoutes } from './fees/routes';
+import { FeesService } from './fees/service';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
 export interface Modules {
   academics: AcademicsService;
   admissions: AdmissionsService;
+  fees: FeesService;
 }
 
 const cache = new WeakMap<Services, Modules>();
@@ -24,7 +27,8 @@ export function modulesFor(s: Services): Modules {
     academics.audience = (batchId) => admissions.batchAudience(batchId);
     academics.myBatchIds = (userId, role, only) => admissions.myBatchIds(userId, role, only);
     academics.studentCounts = (ids) => admissions.studentCounts(ids);
-    m = { academics, admissions };
+    const fees = new FeesService(s, admissions);
+    m = { academics, admissions, fees };
     cache.set(s, m);
   }
   return m;
@@ -39,6 +43,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerSystemRoutes(app, s);
   registerAcademicsRoutes(app, s, m.academics);
   registerAdmissionsRoutes(app, s, m.admissions, m.academics);
+  registerFeesRoutes(app, s, m.fees);
 }
 
 export function registerModuleJobs(s: Services) {
@@ -61,4 +66,10 @@ export function registerModuleJobs(s: Services) {
       });
     }
   });
+  // Fee reminders before and after due dates, on the days set in fee settings.
+  s.jobs.daily('fees.reminders', 10, async (today) => {
+    await m.fees.dailyReminders(today);
+  });
+  // Close online orders that were never paid.
+  s.jobs.daily('fees.expire-orders', 2, () => m.fees.expireStaleOrders());
 }

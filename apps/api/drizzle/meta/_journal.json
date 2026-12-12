@@ -29,6 +29,13 @@
       "when": 1797067604244,
       "tag": "0003_admissions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797068516308,
+      "tag": "0004_fees",
+      "breakpoints": true
     }
   ]
 }

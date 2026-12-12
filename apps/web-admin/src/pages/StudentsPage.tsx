@@ -1,3 +1,4 @@
+import { StudentFeesCard } from '../components/fees';
 import {
   GENDERS,
   GUARDIAN_RELATIONS,
@@ -250,6 +251,7 @@ export function StudentPage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const canEdit = useCan('admissions.manage');
+  const canSeeFees = useCan('fees.collect');
   const student = useQuery({
     queryKey: [...studentsKey, 'detail', Number(id)],
     queryFn: () => api.get<Student>(`/students/${id}`),
@@ -338,6 +340,10 @@ export function StudentPage() {
               </ul>
             )}
           </Card>
+
+          {canSeeFees ? (
+            <StudentFeesCard studentId={s.id} studentName={s.name} active={s.status === 'active'} />
+          ) : null}
 
           <Card title="Details">
             <DescriptionList
