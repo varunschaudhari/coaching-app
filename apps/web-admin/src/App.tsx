@@ -29,6 +29,14 @@ const EnquiriesPage = lazy(() =>
   import('./pages/EnquiriesPage').then((m) => ({ default: m.EnquiriesPage })),
 );
 const FeesPage = lazy(() => import('./pages/FeesPage').then((m) => ({ default: m.FeesPage })));
+const QuestionsPage = lazy(() =>
+  import('./pages/QuestionsPage').then((m) => ({ default: m.QuestionsPage })),
+);
+const TestsPage = lazy(() => import('./pages/TestsPage').then((m) => ({ default: m.TestsPage })));
+const TestPage = lazy(() => import('./pages/TestPage').then((m) => ({ default: m.TestPage })));
+const ReportCardPage = lazy(() =>
+  import('./pages/ReportCardPage').then((m) => ({ default: m.ReportCardPage })),
+);
 const RefundsPage = lazy(() =>
   import('./pages/FeesPage').then((m) => ({ default: m.RefundsPage })),
 );
@@ -66,6 +74,9 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'timetable', element: <TimetablePage />, permission: 'timetable.read' },
   { path: 'attendance', element: <AttendancePage />, permission: 'attendance.mark' },
   { path: 'attendance/:sessionId', element: <MarkAttendancePage />, permission: 'attendance.mark' },
+  { path: 'questions', element: <QuestionsPage />, permission: 'tests.manage' },
+  { path: 'tests', element: <TestsPage />, permission: 'tests.manage' },
+  { path: 'tests/:id', element: <TestPage />, permission: 'tests.manage' },
   { path: 'users', element: <UsersPage />, permission: 'users.read' },
   { path: 'settings', element: <SettingsPage />, permission: 'settings.manage' },
   { path: 'audit', element: <AuditPage />, permission: 'audit.read' },
@@ -86,6 +97,17 @@ export function App() {
             <RequireAuth>
               <Suspense fallback={null}>
                 <ReceiptPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
+        {/* Report cards print the same way; the API decides who may see one. */}
+        <Route
+          path="/report-cards/:id"
+          element={
+            <RequireAuth>
+              <Suspense fallback={null}>
+                <ReportCardPage />
               </Suspense>
             </RequireAuth>
           }
