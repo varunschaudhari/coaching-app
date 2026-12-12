@@ -1,3 +1,4 @@
 export * from './auth';
 export * from './system';
 export * from './academics';
+export * from './admissions';

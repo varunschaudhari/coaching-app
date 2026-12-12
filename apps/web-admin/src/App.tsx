@@ -1,21 +1,51 @@
 import type { Permission } from '@coaching/types';
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { RequireAuth } from './components/RequireAuth';
+import { Skeleton } from './components/ui';
 import { useBranding } from './lib/branding';
-import { AcademicsPage } from './pages/AcademicsPage';
-import { AuditPage } from './pages/AuditPage';
-import { BatchesPage } from './pages/BatchesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
-import { MessagesPage } from './pages/MessagesPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { TimetablePage } from './pages/TimetablePage';
-import { UsersPage } from './pages/UsersPage';
+
+// Each page loads on first visit, so the first screen stays fast.
+const AcademicsPage = lazy(() =>
+  import('./pages/AcademicsPage').then((m) => ({ default: m.AcademicsPage })),
+);
+const AdmissionPage = lazy(() =>
+  import('./pages/AdmissionPage').then((m) => ({ default: m.AdmissionPage })),
+);
+const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
+const BatchesPage = lazy(() =>
+  import('./pages/BatchesPage').then((m) => ({ default: m.BatchesPage })),
+);
+const EnquiriesPage = lazy(() =>
+  import('./pages/EnquiriesPage').then((m) => ({ default: m.EnquiriesPage })),
+);
+const MessagesPage = lazy(() =>
+  import('./pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const StudentPage = lazy(() =>
+  import('./pages/StudentsPage').then((m) => ({ default: m.StudentPage })),
+);
+const StudentsPage = lazy(() =>
+  import('./pages/StudentsPage').then((m) => ({ default: m.StudentsPage })),
+);
+const TimetablePage = lazy(() =>
+  import('./pages/TimetablePage').then((m) => ({ default: m.TimetablePage })),
+);
+const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 
 /** Pages behind the sign-in. Each feature module adds its routes here. */
 export const ROUTES: Array<{ path: string; element: ReactElement; permission?: Permission }> = [
+  { path: 'enquiries', element: <EnquiriesPage />, permission: 'enquiries.manage' },
+  { path: 'admissions/new', element: <AdmissionPage />, permission: 'admissions.manage' },
+  { path: 'students', element: <StudentsPage />, permission: 'users.read' },
+  // Teachers, parents and students may open a profile they are linked to; the API checks.
+  { path: 'students/:id', element: <StudentPage /> },
   { path: 'academics', element: <AcademicsPage />, permission: 'batches.manage' },
   { path: 'batches', element: <BatchesPage />, permission: 'timetable.read' },
   { path: 'timetable', element: <TimetablePage />, permission: 'timetable.read' },
@@ -44,7 +74,11 @@ export function App() {
             <Route
               key={r.path}
               path={r.path}
-              element={<RequireAuth permission={r.permission}>{r.element}</RequireAuth>}
+              element={
+                <RequireAuth permission={r.permission}>
+                  <Suspense fallback={<Skeleton className="h-96" />}>{r.element}</Suspense>
+                </RequireAuth>
+              }
             />
           ))}
         </Route>

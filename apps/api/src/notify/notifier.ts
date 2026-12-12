@@ -15,6 +15,8 @@ export interface NotifyInput {
   channels?: NotificationChannel[];
   /** For example notice:12; used to show delivery status per notice. */
   source?: string;
+  /** People without an account yet (enquiries): WhatsApp and SMS only. */
+  phones?: string[];
 }
 
 const IST_OFFSET_MIN = 330;
@@ -40,19 +42,27 @@ export class Notifier {
 
   async notify(input: NotifyInput): Promise<{ queued: number; skipped: number }> {
     const ids = [...new Set(input.userIds)];
-    if (ids.length === 0) return { queued: 0, skipped: 0 };
+    const phones = [...new Set(input.phones ?? [])];
+    if (ids.length === 0 && phones.length === 0) return { queued: 0, skipped: 0 };
     const cfg = await this.settings.get('notifications');
     const channels = input.channels ?? ['push', 'whatsapp'];
-    const recipients = await this.db
-      .select({ id: users.id, phone: users.phone, isActive: users.isActive })
-      .from(users)
-      .where(inArray(users.id, ids));
-    const tokens = channels.includes('push')
+    const recipients: Array<{ id: number | null; phone: string; isActive: boolean }> = ids.length
       ? await this.db
-          .select({ userId: pushTokens.userId, token: pushTokens.token })
-          .from(pushTokens)
-          .where(inArray(pushTokens.userId, ids))
+          .select({ id: users.id, phone: users.phone, isActive: users.isActive })
+          .from(users)
+          .where(inArray(users.id, ids))
       : [];
+    for (const phone of phones) {
+      if (!recipients.some((r) => r.phone === phone))
+        recipients.push({ id: null, phone, isActive: true });
+    }
+    const tokens =
+      channels.includes('push') && ids.length
+        ? await this.db
+            .select({ userId: pushTokens.userId, token: pushTokens.token })
+            .from(pushTokens)
+            .where(inArray(pushTokens.userId, ids))
+        : [];
 
     const msg = renderTemplate(input.template, input.params);
     let queued = 0;
@@ -62,6 +72,7 @@ export class Notifier {
         let to: string;
         let enabled: boolean;
         if (channel === 'push') {
+          if (user.id === null) continue;
           const userTokens = tokens.filter((t) => t.userId === user.id).map((t) => t.token);
           // No app installed yet: WhatsApp or SMS carries the message instead.
           if (userTokens.length === 0) continue;
