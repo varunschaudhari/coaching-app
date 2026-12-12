@@ -32,7 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
   Badge,
@@ -129,7 +129,9 @@ export function EnquiriesPage() {
   const setQ = setFilter('q');
   const setSource = setFilter('source');
   const setMine = setFilter('mine');
-  const [openId, setOpenId] = useState<number | null>(null);
+  // Other pages link to one enquiry with ?open=<id>.
+  const [search] = useSearchParams();
+  const [openId, setOpenId] = useState<number | null>(() => Number(search.get('open')) || null);
   const [creating, setCreating] = useState(false);
 
   const params = [
@@ -178,7 +180,12 @@ export function EnquiriesPage() {
     {
       key: 'source',
       header: 'Source',
-      cell: (e) => <span className="text-slate-600">{LEAD_SOURCE_LABELS[e.source]}</span>,
+      cell: (e) =>
+        e.source === 'scholarship_test' ? (
+          <Badge tone="warning">{LEAD_SOURCE_LABELS[e.source]}</Badge>
+        ) : (
+          <span className="text-slate-600">{LEAD_SOURCE_LABELS[e.source]}</span>
+        ),
     },
     {
       key: 'status',

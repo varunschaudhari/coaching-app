@@ -12,6 +12,7 @@ export const LEAD_SOURCES = [
   'social',
   'school_seminar',
   'newspaper',
+  'scholarship_test',
   'other',
 ] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
@@ -23,6 +24,7 @@ export const LEAD_SOURCE_LABELS: Record<LeadSource, string> = {
   social: 'Social media',
   school_seminar: 'School seminar',
   newspaper: 'Newspaper / flyer',
+  scholarship_test: 'Scholarship test',
   other: 'Other',
 };
 

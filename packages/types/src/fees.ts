@@ -55,6 +55,8 @@ export const assignFeeBodySchema = z
     /** The student is billed from another state: IGST instead of CGST + SGST. */
     interState: z.boolean().default(false),
     notify: z.boolean().default(false),
+    /** A scholarship test award this discount comes from; lifts the front desk's limit by it. */
+    scholarshipCandidateId: idSchema.nullable().optional().default(null),
   })
   .refine((v) => v.planId || v.instalments?.length, {
     message: 'Pick a fee plan or enter instalments',

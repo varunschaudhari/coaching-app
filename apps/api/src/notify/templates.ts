@@ -120,6 +120,18 @@ export const TEMPLATES = {
     text: 'A teacher answered your doubt in {chapter}. Open the app to see it.',
     whatsapp: 'doubt_answered',
   },
+  'scholarship.registered': {
+    title: 'Scholarship test registration',
+    params: ['student', 'test', 'rollNo', 'when', 'institute'],
+    text: '{student} is registered for {test} on {when}. Roll number {rollNo}. Keep this message. - {institute}',
+    whatsapp: 'scholarship_registered',
+  },
+  'scholarship.result': {
+    title: 'Scholarship test result',
+    params: ['student', 'test', 'score', 'rank', 'award', 'institute'],
+    text: '{test} result: {student} scored {score}, rank {rank}, and earned {award}. Call us to book admission. - {institute}',
+    whatsapp: 'scholarship_result',
+  },
   'ptm.booked': {
     title: 'Meeting booked',
     params: ['teacher', 'date', 'time'],

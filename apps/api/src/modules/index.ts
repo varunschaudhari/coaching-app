@@ -27,6 +27,8 @@ import { registerLiveRoutes } from './live/routes';
 import { LiveService } from './live/service';
 import { registerPracticeRoutes } from './practice/routes';
 import { PracticeService } from './practice/service';
+import { registerScholarshipRoutes } from './scholarship/routes';
+import { ScholarshipService } from './scholarship/service';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
@@ -44,6 +46,7 @@ export interface Modules {
   doubts: DoubtsService;
   live: LiveService;
   practice: PracticeService;
+  scholarship: ScholarshipService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -70,6 +73,11 @@ export function modulesFor(s: Services): Modules {
     const doubts = new DoubtsService(s, admissions, attendance, files);
     const live = new LiveService(s, academics, admissions, attendance, library);
     const practice = new PracticeService(s, exams, admissions, attendance);
+    const scholarship = new ScholarshipService(s, exams, fees);
+    // Fees know nothing about the scholarship test; it tells them about awards and orders.
+    fees.scholarshipAward = (studentId, candidateId) =>
+      scholarship.awardFor(studentId, candidateId);
+    fees.otherOrders.push({ complete: (o, p) => scholarship.completeOnline(o, p) });
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -86,6 +94,7 @@ export function modulesFor(s: Services): Modules {
       doubts,
       live,
       practice,
+      scholarship,
       dashboard,
       reports,
     };
@@ -111,6 +120,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerLibraryRoutes(app, s, m.library, m.doubts);
   registerLiveRoutes(app, s, m.live);
   registerPracticeRoutes(app, s, m.practice, m.attendance, m.admissions);
+  registerScholarshipRoutes(app, s, m.scholarship);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
@@ -150,6 +160,10 @@ export function registerModuleJobs(s: Services) {
   // Online tests: submit attempts whose time ran out, on every run.
   s.jobs.schedule('tests.close-attempts', async () => {
     await m.exams.closeExpiredAttempts();
+  });
+  // Scholarship tests taken online: submit attempts whose time ran out.
+  s.jobs.schedule('scholarship.close-attempts', async () => {
+    await m.scholarship.closeExpired();
   });
   // Uploads that were never attached to homework, a submission or a notice.
   s.jobs.daily('files.clean-orphans', 3, async () => {

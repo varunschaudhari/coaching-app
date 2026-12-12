@@ -9,3 +9,4 @@ export * from './learning';
 export * from './library';
 export * from './live';
 export * from './practice';
+export * from './scholarship';

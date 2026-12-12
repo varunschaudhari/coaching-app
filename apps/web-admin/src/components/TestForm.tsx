@@ -464,7 +464,13 @@ export function TestModal({
   );
 }
 
-function BankPicker({ pickedIds, onAdd }: { pickedIds: number[]; onAdd: (q: Question) => void }) {
+export function BankPicker({
+  pickedIds,
+  onAdd,
+}: {
+  pickedIds: number[];
+  onAdd: (q: Question) => void;
+}) {
   const lookups = useLookups();
   const [subjectId, setSubjectId] = useState('');
   const [search, setSearch] = useState('');

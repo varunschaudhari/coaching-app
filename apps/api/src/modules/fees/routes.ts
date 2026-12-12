@@ -361,10 +361,13 @@ export function registerFeesRoutes(app: FastifyInstance, s: Services, fees: Fees
           await fees.failOnline(entity.order_id);
         }
       } catch (error) {
+        if ((error as { statusCode?: number }).statusCode !== 404) throw error;
+        // Not a fee payment: maybe a scholarship test fee.
+        for (const other of fees.otherOrders) {
+          if (await other.complete(entity.order_id, entity.id)) return { ok: true };
+        }
         // An unknown order is not Razorpay's problem to retry.
-        if ((error as { statusCode?: number }).statusCode === 404)
-          return { ok: true, ignored: true };
-        throw error;
+        return { ok: true, ignored: true };
       }
       return { ok: true };
     });
