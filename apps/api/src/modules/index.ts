@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { addDays } from '@coaching/types';
 import type { Services } from '../core/services';
+import { createDrizzleRepositories } from '../repositories/drizzle';
 import { registerAcademicsRoutes } from './academics/routes';
 import { AcademicsService, SESSION_HORIZON_DAYS } from './academics/service';
 import { registerAdmissionsRoutes } from './admissions/routes';
@@ -158,6 +159,12 @@ export function registerModuleJobs(s: Services) {
   const m = modulesFor(s);
   // Housekeeping: keep the jobs table small.
   s.jobs.schedule('jobs.prune', () => s.jobs.prune());
+  // Wrong sign-in tries only matter for the 15-minute lock; keep a day of them for support.
+  s.jobs.schedule('auth.prune-login-attempts', async (now) => {
+    await createDrizzleRepositories(s.db).loginAttempts.prune(
+      new Date(now.getTime() - 24 * 60 * 60_000),
+    );
+  });
   // Keep the next four weeks of classes in the table, for apps and attendance.
   s.jobs.daily('academics.sessions', 0, async (today) => {
     await m.academics.ensureSessions(today, addDays(today, SESSION_HORIZON_DAYS));

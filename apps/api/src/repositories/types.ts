@@ -6,6 +6,8 @@ export interface UserRecord {
   phone: string;
   role: Role;
   passwordHash: string | null;
+  mustChangePassword: boolean;
+  lastLoginAt: Date | null;
   isActive: boolean;
 }
 
@@ -14,16 +16,18 @@ export interface NewUser {
   phone: string;
   role: Role;
   passwordHash: string | null;
+  mustChangePassword: boolean;
 }
 
-export interface OtpRecord {
-  id: number;
-  phone: string;
-  codeHash: string;
-  expiresAt: Date;
-  attempts: number;
-  consumedAt: Date | null;
-  createdAt: Date;
+export interface UserPatch {
+  name?: string;
+  phone?: string;
+  role?: Role;
+  isActive?: boolean;
+  passwordHash?: string | null;
+  mustChangePassword?: boolean;
+  passwordChangedAt?: Date | null;
+  lastLoginAt?: Date | null;
 }
 
 export interface SessionRecord {
@@ -39,26 +43,26 @@ export interface UserRepository {
   list(): Promise<UserRecord[]>;
   /** Throws PhoneTakenError when the phone is already registered. */
   create(input: NewUser): Promise<UserRecord>;
+  /** Throws PhoneTakenError when the new phone is already registered. */
+  update(id: number, patch: UserPatch): Promise<void>;
 }
 
-export interface OtpRepository {
-  create(input: {
+export type LoginScope = 'app' | 'scholarship';
+
+export interface LoginAttemptRepository {
+  record(input: {
+    scope: LoginScope;
     phone: string;
-    codeHash: string;
-    expiresAt: Date;
-    requestIp: string | null;
+    ip: string | null;
+    success: boolean;
     createdAt: Date;
   }): Promise<void>;
-  /** Creation times of codes for this phone since the given time, oldest first. */
-  listCreatedSince(phone: string, since: Date): Promise<Date[]>;
-  /** Newest code for the phone that is neither consumed nor expired. */
-  findLatestUsable(phone: string, now: Date): Promise<OtpRecord | null>;
-  /** Atomically counts one try; false when the code already used all its tries. */
-  tryUseAttempt(id: number, maxAttempts: number): Promise<boolean>;
-  /** Atomically marks the code used; false when it was already used. */
-  markConsumed(id: number, at: Date): Promise<boolean>;
-  /** Marks every unused code for the phone as used (called before sending a new one). */
-  consumeAllForPhone(phone: string, at: Date): Promise<void>;
+  /** Failed tries since the given time, for one phone or one IP address. */
+  countFailures(scope: LoginScope, by: 'phone' | 'ip', value: string, since: Date): Promise<number>;
+  /** Forgets a phone's failed tries (after a good sign-in or an admin reset). */
+  clearFailures(scope: LoginScope, phone: string): Promise<void>;
+  /** Deletes rows older than the given time. */
+  prune(before: Date): Promise<number>;
 }
 
 export interface SessionRepository {
@@ -70,6 +74,8 @@ export interface SessionRepository {
   }): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
   deleteByTokenHash(tokenHash: string): Promise<void>;
+  /** Signs a person out everywhere, optionally keeping one session. */
+  deleteForUser(userId: number, keepTokenHash?: string): Promise<void>;
 }
 
 export interface PermissionRepository {
@@ -78,7 +84,7 @@ export interface PermissionRepository {
 
 export interface Repositories {
   users: UserRepository;
-  otps: OtpRepository;
+  loginAttempts: LoginAttemptRepository;
   sessions: SessionRepository;
   permissions: PermissionRepository;
 }

@@ -83,7 +83,7 @@ export const TEMPLATES = {
   'admission.welcome': {
     title: 'Welcome!',
     params: ['student', 'batch', 'institute'],
-    text: 'Welcome to {institute}! {student} is enrolled in {batch}. Download the app and sign in with this mobile number.',
+    text: 'Welcome to {institute}! {student} is enrolled in {batch}. Download the app and sign in with this mobile number and the password we give you at the office.',
     whatsapp: 'admission_welcome',
   },
   'demo.booked': {

@@ -10,6 +10,7 @@ import {
   type Batch,
   type GuardianInput,
   type GuardianRelation,
+  type NewLogin,
   type Page,
   type Student,
   type StudentListItem,
@@ -56,11 +57,12 @@ import {
   type Column,
   type Tone,
 } from '../components/ui';
+import { NewLoginsDialog } from '../components/NewLogins';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { formatDate, todayIst } from '../lib/format';
 import { toOptions, useLookups, useSave } from '../lib/hooks';
-import { useCan } from '../lib/session';
+import { useCan, useCanAdmit } from '../lib/session';
 import { useCentre } from '../lib/centre';
 
 export const STUDENT_TONE: Record<StudentStatus, Tone> = {
@@ -79,7 +81,7 @@ const studentsKey = ['students'] as const;
 
 export function StudentsPage() {
   const navigate = useNavigate();
-  const canAdmit = useCan('admissions.manage');
+  const canAdmit = useCanAdmit();
   const lookups = useLookups();
   const [filters, setFilters] = useState({
     q: '',
@@ -257,6 +259,8 @@ export function StudentPage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const canEdit = useCan('admissions.manage');
+  const canMakeLogins = useCan('users.manage');
+  const canAddParent = canEdit && canMakeLogins;
   const canSeeFees = useCan('fees.collect');
   const student = useQuery({
     queryKey: [...studentsKey, 'detail', Number(id)],
@@ -387,7 +391,7 @@ export function StudentPage() {
           <Card
             title="Parents"
             actions={
-              canEdit && s.guardians.length < 3 ? (
+              canAddParent && s.guardians.length < 3 ? (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -563,12 +567,20 @@ function GuardianModal({ studentId, onClose }: { studentId: number; onClose: () 
     occupation: '',
     isPrimary: false,
   });
+  const [login, setLogin] = useState<NewLogin | null>(null);
   const save = useSave({
-    fn: (body: GuardianInput) => api.post(`/students/${studentId}/guardians`, body),
+    fn: (body: GuardianInput) =>
+      api.post<{ logins: NewLogin[] }>(`/students/${studentId}/guardians`, body),
     success: 'Parent added',
-    invalidate: [studentsKey],
-    onDone: onClose,
+    invalidate: [studentsKey, ['users']],
+    // A parent new to the institute gets a login; show its one-time password once.
+    onDone: (r) => (r.logins[0] ? setLogin(r.logins[0]) : onClose()),
   });
+  if (login) {
+    return (
+      <NewLoginsDialog title={`${login.name} can now sign in`} logins={[login]} onClose={onClose} />
+    );
+  }
   return (
     <Modal
       open

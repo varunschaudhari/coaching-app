@@ -3,7 +3,6 @@ import {
   char,
   datetime,
   index,
-  int,
   mysqlTable,
   primaryKey,
   uniqueIndex,
@@ -22,8 +21,12 @@ export const users = mysqlTable(
     phone: varchar('phone', { length: 16 }).notNull(),
     /** A role name from role_permissions; kept as text so new roles need no migration. */
     role: varchar('role', { length: 32 }).notNull(),
-    /** scrypt hash; only staff accounts have one. */
+    /** scrypt hash. Null until an admin issues a one-time password. */
     passwordHash: varchar('password_hash', { length: 255 }),
+    /** Set when an admin issues a one-time password; cleared when the person picks their own. */
+    mustChangePassword: boolean('must_change_password').notNull().default(false),
+    passwordChangedAt: datetime('password_changed_at', { mode: 'date', fsp: 3 }),
+    lastLoginAt: datetime('last_login_at', { mode: 'date', fsp: 3 }),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: createdAt(),
     updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 })
@@ -43,20 +46,24 @@ export const rolePermissions = mysqlTable(
   (t) => [primaryKey({ columns: [t.role, t.permission] })],
 );
 
-export const otpCodes = mysqlTable(
-  'otp_codes',
+/**
+ * Sign-in tries, for rate limiting. Kept for a day; the cron job clears older rows.
+ * scope 'app' is the staff and family sign-in, 'scholarship' the scholarship test page.
+ */
+export const loginAttempts = mysqlTable(
+  'login_attempts',
   {
     id: id(),
+    scope: varchar('scope', { length: 16 }).notNull(),
     phone: varchar('phone', { length: 16 }).notNull(),
-    /** HMAC-SHA256 of phone + code; the code itself is never stored. */
-    codeHash: char('code_hash', { length: 64 }).notNull(),
-    expiresAt: datetime('expires_at', { mode: 'date', fsp: 3 }).notNull(),
-    attempts: int('attempts').notNull().default(0),
-    consumedAt: datetime('consumed_at', { mode: 'date', fsp: 3 }),
-    requestIp: varchar('request_ip', { length: 45 }),
+    ip: varchar('ip', { length: 45 }),
+    success: boolean('success').notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index('otp_codes_phone_created_idx').on(t.phone, t.createdAt)],
+  (t) => [
+    index('login_attempts_phone_idx').on(t.scope, t.phone, t.createdAt),
+    index('login_attempts_ip_idx').on(t.scope, t.ip, t.createdAt),
+  ],
 );
 
 export const sessions = mysqlTable(

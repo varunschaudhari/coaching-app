@@ -127,7 +127,7 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'enquiries', element: <EnquiriesPage />, permission: 'enquiries.manage' },
   { path: 'scholarships', element: <ScholarshipsPage />, permission: 'enquiries.manage' },
   { path: 'scholarships/:id', element: <ScholarshipPage />, permission: 'enquiries.manage' },
-  { path: 'admissions/new', element: <AdmissionPage />, permission: 'admissions.manage' },
+  { path: 'admissions/new', element: <AdmissionPage />, permission: 'users.manage' },
   { path: 'students', element: <StudentsPage />, permission: 'users.read' },
   // Teachers, parents and students may open a profile they are linked to; the API checks.
   { path: 'students/:id', element: <StudentPage /> },

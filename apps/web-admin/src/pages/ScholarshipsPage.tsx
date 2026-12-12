@@ -7,6 +7,8 @@ import {
   SLAB_BASES,
   slabLabel,
   slugify,
+  type AddCandidateBody,
+  type AddedCandidate,
   type Candidate,
   type CandidateStage,
   type Question,
@@ -27,12 +29,14 @@ import {
   ExternalLink,
   GraduationCap,
   IndianRupee,
+  KeyRound,
   Megaphone,
   Pencil,
   Plus,
   Trash2,
   Trophy,
   Undo2,
+  UserPlus,
   UsersRound,
   X,
 } from 'lucide-react';
@@ -54,6 +58,7 @@ import {
   Drawer,
   EmptyState,
   FormGrid,
+  IconButton,
   Input,
   Modal,
   PageHeader,
@@ -1067,6 +1072,10 @@ function CandidatesTab({ s }: { s: ScholarshipDetail }) {
   const [q, setQ] = useState('');
   const [stage, setStage] = useState('');
   const [paying, setPaying] = useState<Candidate | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [codeFor, setCodeFor] = useState<Candidate | null>(null);
+  const [issued, setIssued] = useState<AddedCandidate | null>(null);
+  const canAdd = s.status !== 'results';
   const query = { q: q || undefined, stage: stage || undefined };
   const list = useQuery({
     queryKey: [...key, s.id, 'candidates', query],
@@ -1161,19 +1170,23 @@ function CandidatesTab({ s }: { s: ScholarshipDetail }) {
       key: 'next',
       header: '',
       align: 'right',
-      cell: (c) =>
-        c.studentId ? (
-          <Link to={`/students/${c.studentId}`} className="text-xs font-medium text-emerald-700">
-            Joined
-          </Link>
-        ) : c.enquiryId ? (
-          <Link
-            to={`/enquiries?open=${c.enquiryId}`}
-            className="text-xs font-medium text-brand-700 hover:underline"
-          >
-            Enquiry
-          </Link>
-        ) : null,
+      cell: (c) => (
+        <div className="flex items-center justify-end gap-2">
+          {c.studentId ? (
+            <Link to={`/students/${c.studentId}`} className="text-xs font-medium text-emerald-700">
+              Joined
+            </Link>
+          ) : c.enquiryId ? (
+            <Link
+              to={`/enquiries?open=${c.enquiryId}`}
+              className="text-xs font-medium text-brand-700 hover:underline"
+            >
+              Enquiry
+            </Link>
+          ) : null}
+          <IconButton icon={KeyRound} label="New access code" onClick={() => setCodeFor(c)} />
+        </div>
+      ),
     },
   ];
 
@@ -1189,18 +1202,24 @@ function CandidatesTab({ s }: { s: ScholarshipDetail }) {
             onChange={(e) => setStage(e.target.value)}
             options={Object.entries(STAGE).map(([value, v]) => ({ value, label: v.label }))}
           />
-          {s.status !== 'draft' ? (
-            <span className="ml-auto text-xs text-slate-500">
-              Share{' '}
-              <button
-                className="font-medium text-brand-700 hover:underline"
-                onClick={() => copyLink(s.slug)}
-              >
-                the registration link
-              </button>{' '}
-              to get more
-            </span>
-          ) : null}
+          <div className="ml-auto flex items-center gap-3">
+            {s.status !== 'draft' ? (
+              <span className="hidden text-xs text-slate-500 md:inline">
+                Families sign in on{' '}
+                <button
+                  className="font-medium text-brand-700 hover:underline"
+                  onClick={() => copyLink(s.slug)}
+                >
+                  the test page
+                </button>
+              </span>
+            ) : null}
+            {canAdd ? (
+              <Button size="sm" icon={UserPlus} onClick={() => setAdding(true)}>
+                Add candidate
+              </Button>
+            ) : null}
+          </div>
         </Toolbar>
       </div>
       <DataTable
@@ -1215,14 +1234,236 @@ function CandidatesTab({ s }: { s: ScholarshipDetail }) {
             title="No candidates yet"
             description={
               s.status === 'draft'
-                ? 'Open registration, then share the page with parents.'
-                : 'Parents register on the public page with their phone number.'
+                ? 'Add candidates here. Each family gets an access code to sign in on the test page.'
+                : 'Add candidates here. Each family gets an access code to sign in on the test page.'
             }
           />
         }
       />
       {paying ? <FeeModal c={paying} s={s} onClose={() => setPaying(null)} /> : null}
+      {adding ? (
+        <AddCandidateModal
+          s={s}
+          onClose={() => setAdding(false)}
+          onAdded={(r) => {
+            setAdding(false);
+            setIssued(r);
+          }}
+        />
+      ) : null}
+      {codeFor ? (
+        <NewCodeConfirm
+          c={codeFor}
+          onClose={() => setCodeFor(null)}
+          onIssued={(r) => {
+            setCodeFor(null);
+            setIssued(r);
+          }}
+        />
+      ) : null}
+      {issued ? <AccessCodeModal r={issued} s={s} onClose={() => setIssued(null)} /> : null}
     </Card>
+  );
+}
+
+/** The office registers a child; the family signs in on the test page with the access code. */
+function AddCandidateModal({
+  s,
+  onClose,
+  onAdded,
+}: {
+  s: ScholarshipDetail;
+  onClose: () => void;
+  onAdded: (r: AddedCandidate) => void;
+}) {
+  const [f, setF] = useState({
+    studentName: '',
+    parentName: '',
+    phone: '',
+    email: '',
+    classLevel: s.classLevels.length === 1 ? s.classLevels[0]! : '',
+    school: '',
+    centreId: s.centres.length === 1 ? String(s.centres[0]!.id) : '',
+  });
+  const save = useSave({
+    fn: (body: AddCandidateBody) =>
+      api.post<AddedCandidate>(`/scholarships/${s.id}/candidates`, body),
+    success: (r) =>
+      `${(r as AddedCandidate).studentName} registered as ${(r as AddedCandidate).rollNo}`,
+    invalidate: [key],
+    onDone: (r) => onAdded(r as AddedCandidate),
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
+    setF({ ...f, [k]: e.target.value });
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Add a candidate"
+      description="The app makes an access code for the family, shown to you once."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form="add-candidate" loading={save.isPending}>
+            Add candidate
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="add-candidate"
+        className="space-y-4"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          save.mutate({
+            studentName: f.studentName,
+            parentName: f.parentName,
+            phone: f.phone,
+            email: f.email || null,
+            classLevel: f.classLevel,
+            school: f.school || null,
+            centreId: f.centreId ? Number(f.centreId) : null,
+          });
+        }}
+      >
+        {save.error ? <Alert tone="danger">{errorMessage(save.error)}</Alert> : null}
+        <FormGrid>
+          <Input
+            label="Child's full name"
+            required
+            value={f.studentName}
+            onChange={set('studentName')}
+            autoFocus
+          />
+          <Input label="Parent's name" required value={f.parentName} onChange={set('parentName')} />
+          <Input
+            label="Parent's mobile"
+            required
+            type="tel"
+            inputMode="tel"
+            prefix="+91"
+            value={f.phone}
+            onChange={set('phone')}
+            hint="The family signs in with this number."
+          />
+          {s.classLevels.length ? (
+            <Select
+              label="Class"
+              required
+              value={f.classLevel}
+              placeholder="Pick a class"
+              onChange={set('classLevel')}
+              options={s.classLevels.map((c) => ({ value: c, label: c }))}
+            />
+          ) : (
+            <Input
+              label="Class"
+              required
+              placeholder="Class 10"
+              value={f.classLevel}
+              onChange={set('classLevel')}
+            />
+          )}
+          <Input label="School" value={f.school} onChange={set('school')} />
+          <Input label="Email (optional)" type="email" value={f.email} onChange={set('email')} />
+          {s.mode === 'centre' ? (
+            <Select
+              label="Centre"
+              required
+              value={f.centreId}
+              placeholder="Where will the child sit the test?"
+              onChange={set('centreId')}
+              options={s.centres.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          ) : null}
+        </FormGrid>
+      </form>
+    </Modal>
+  );
+}
+
+function NewCodeConfirm({
+  c,
+  onClose,
+  onIssued,
+}: {
+  c: Candidate;
+  onClose: () => void;
+  onIssued: (r: AddedCandidate) => void;
+}) {
+  const save = useSave({
+    fn: () => api.post<AddedCandidate>(`/scholarship-candidates/${c.id}/access-code`, {}),
+    onDone: (r) => onIssued(r as AddedCandidate),
+  });
+  return (
+    <ConfirmDialog
+      open
+      onClose={onClose}
+      onConfirm={() => save.mutate(undefined)}
+      loading={save.isPending}
+      title="Give a new access code?"
+      confirmLabel="New access code"
+      description={
+        <>
+          <p className="font-medium text-slate-800">
+            {c.studentName}, {c.rollNo}
+          </p>
+          <p className="mt-1.5">
+            The old code for this child stops working. Codes for brothers or sisters on the same
+            number keep working.
+          </p>
+          {save.error ? <p className="mt-2 text-red-600">{errorMessage(save.error)}</p> : null}
+        </>
+      }
+    />
+  );
+}
+
+function AccessCodeModal({
+  r,
+  s,
+  onClose,
+}: {
+  r: AddedCandidate;
+  s: ScholarshipDetail;
+  onClose: () => void;
+}) {
+  const link = publicLink(s.slug);
+  const text = `${s.name}\nRoll no. ${r.rollNo}\nSign in at ${link}\nMobile: ${r.phone.slice(3)}\nAccess code: ${r.accessCode}`;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="sm"
+      title={`Access code for ${r.studentName}`}
+      description="Shown only now. Give it to the family; they sign in on the test page with their mobile number and this code."
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            icon={Copy}
+            onClick={() =>
+              void navigator.clipboard
+                .writeText(text)
+                .then(() => toast.success('Copied'))
+                .catch(() => toast.error('Could not copy. Select the text and copy it by hand.'))
+            }
+          >
+            Copy details
+          </Button>
+          <Button onClick={onClose}>Done</Button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-center">
+        <p className="text-sm text-slate-500">Roll no. {r.rollNo}</p>
+        <code className="block rounded-xl bg-slate-50 px-4 py-3 font-mono text-2xl tracking-wider text-slate-900 ring-1 ring-slate-200 select-all">
+          {r.accessCode}
+        </code>
+      </div>
+    </Modal>
   );
 }
 

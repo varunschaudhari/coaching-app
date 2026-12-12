@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { VdoCipher } from '../src/modules/library/vdocipher';
 import { createApiTestContext, describeDb, type ApiTestContext } from './db';
 import { seedAcademics, type AcademicsSeed } from './fixtures';
-import { login, PHONES } from './helpers';
+import { PHONES } from './helpers';
 
 const consents = { whatsapp: true, photo: false, dataProcessing: true };
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
@@ -131,7 +131,7 @@ describeDb('study material, recorded lectures and doubts', () => {
       guardianPhone: string,
       batchId: number,
     ) =>
-      t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name, ...extra },
         guardians: [{ name: `Parent of ${name}`, phone: guardianPhone, relation: 'mother' }],
         batchIds: [batchId],
@@ -149,7 +149,7 @@ describeDb('study material, recorded lectures and doubts', () => {
         { token: `ExponentPushToken[${as}]`, platform: 'android' },
         204,
       );
-    isha = await login(t as never, '+919822222222');
+    isha = await t.loginAs('+919822222222');
     await t.runJobs();
   });
   afterAll(async () => {

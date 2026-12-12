@@ -281,6 +281,18 @@ export const admissionBodySchema = z.object({
 });
 export type AdmissionBody = z.input<typeof admissionBodySchema>;
 
+/**
+ * A login made while admitting a student or linking a parent. The one-time password is in this
+ * response only: staff hand it over, and the person picks their own at first sign-in.
+ */
+export interface NewLogin {
+  userId: number;
+  name: string;
+  role: 'student' | 'parent';
+  phone: string;
+  oneTimePassword: string;
+}
+
 export const studentQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   batchId: idSchema.optional(),

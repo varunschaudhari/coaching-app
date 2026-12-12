@@ -25,35 +25,51 @@ scripts/
 
 Tooling: pnpm workspaces, TypeScript (strict), ESLint, Prettier, Vitest, GitHub Actions CI.
 
-## Done so far: login and roles
+## Done so far: sign-in and roles
 
-- **Phone OTP login** for everyone. Staff (owner, front desk, teacher) also need a **password**,
-  because their accounts handle money and student data. Students and parents use the code alone.
-- **Five roles**: `owner`, `front_desk`, `teacher`, `student`, `parent`. What each role may do
-  lives in the `role_permissions` table, seeded from `packages/types/src/permissions.ts`, so a new
-  role (for example a counsellor) needs no code changes.
+- **Mobile number and password** for everyone, on the web admin and in all three apps. There is no
+  OTP and no SMS at sign-in, and nobody signs up on their own.
+- **The super admin adds every account.** Adding someone makes a one-time password (like
+  `k7m2-p9qx-4hdt`) that is shown once to the admin to hand over. At first sign-in the person must
+  pick their own password before they can do anything else. Students and parents are added
+  together on the admission form, so each parent is linked to their child from the start.
+- **Forgot password**: only an admin can reset it. A reset makes a new one-time password, signs the
+  person out everywhere and clears any lock.
+- **Six roles**: `super_admin`, `owner`, `front_desk`, `teacher`, `student`, `parent`. Only the super
+  admin holds `users.manage` and `staff.manage`, so only the super admin adds, edits, deactivates
+  and resets accounts and admits students (admitting makes logins). The owner keeps everything
+  else. What each role may do lives in the `role_permissions` table, seeded from
+  `packages/types/src/permissions.ts`, so a role can be given more without code changes.
+- **Passwords** are stored as scrypt hashes, never in plain text. A new password needs 8 or more
+  characters with a letter and a digit, and may not contain the mobile number.
+- **Sign-in limits**: 5 wrong tries for one number, or 50 from one network, within 15 minutes lock
+  sign-in for 15 minutes. The error is the same for an unknown number and a wrong password, so it
+  does not reveal who has an account. Old attempts are cleared by the cron job.
 - **Sessions** are random tokens; only their SHA-256 hash is stored. Mobile apps send the token as
   `Authorization: Bearer …` and keep it in the phone's secure storage. The web admin uses the
-  httpOnly `sid` cookie the API sets, so its JavaScript never holds the token.
-- **OTP safety**: codes are 6 digits, valid 5 minutes, 5 tries each, single use, stored only as an
-  HMAC. One new code per number every 30 seconds and at most 5 an hour. The API answers the same
-  way for registered and unknown numbers, so it does not reveal who has an account.
-- **SMS** goes through the `SmsProvider` interface (`apps/api/src/sms`). The only provider so far is
-  `console`, which prints the code to the API log and refuses to start in production.
-- **Users**: `GET /users` (owner, front desk) and `POST /users`. The front desk can add students
-  and parents; only the owner can add staff.
+  httpOnly `sid` cookie the API sets, so its JavaScript never holds the token. Changing a password
+  ends the person's other sessions; deactivating an account ends all of them.
+- **Scholarship tests**: the office adds each candidate, which makes an access code for the family.
+  Families sign in on the test page with the mobile number and that code.
 
 ### API endpoints
 
-| Method | Path                | Who                                         | What                                          |
-| ------ | ------------------- | ------------------------------------------- | --------------------------------------------- |
-| GET    | `/health`           | anyone                                      | `{ "status": "ok" }`                          |
-| POST   | `/auth/otp/request` | anyone                                      | `{ phone }` sends a code                      |
-| POST   | `/auth/otp/verify`  | anyone                                      | `{ phone, code, password? }` starts a session |
-| GET    | `/auth/me`          | signed in                                   | current user and permissions                  |
-| POST   | `/auth/logout`      | signed in                                   | ends the session                              |
-| GET    | `/users`            | `users.read`                                | list users                                    |
-| POST   | `/users`            | `users.manage` (+ `staff.manage` for staff) | add a user                                    |
+| Method | Path                        | Who                                         | What                                                   |
+| ------ | --------------------------- | ------------------------------------------- | ------------------------------------------------------ |
+| GET    | `/health`                   | anyone                                      | `{ "status": "ok" }`                                   |
+| POST   | `/auth/login`               | anyone                                      | `{ phone, password }` starts a session                 |
+| GET    | `/auth/me`                  | signed in                                   | current user, permissions, `mustChangePassword`        |
+| POST   | `/auth/password`            | signed in                                   | `{ currentPassword, newPassword }`                     |
+| POST   | `/auth/logout`              | signed in                                   | ends the session                                       |
+| GET    | `/users`                    | `users.read`                                | list users                                             |
+| POST   | `/users`                    | `users.manage` + `staff.manage`             | add staff; returns the one-time password once          |
+| PATCH  | `/users/:id`                | `users.manage` (+ `staff.manage` for staff) | edit name, mobile, role, or deactivate                 |
+| POST   | `/users/:id/reset-password` | `users.manage` (+ `staff.manage` for staff) | new one-time password, signs the person out everywhere |
+| POST   | `/users/:id/sign-out`       | `users.manage` (+ `staff.manage` for staff) | ends all of the person's sessions                      |
+| POST   | `/admissions`               | `admissions.manage` + `users.manage`        | admit a student with parents; returns their logins     |
+
+Until a new person picks their own password, every other call answers
+`403 password_change_required`.
 
 Errors always look like `{ "error": { "code": "…", "message": "…" } }`.
 
@@ -72,9 +88,9 @@ mysql -uroot -e "CREATE DATABASE coaching CHARACTER SET utf8mb4 COLLATE utf8mb4_
 
 # 2. Configure the API
 cp apps/api/.env.example apps/api/.env
-#    then set DATABASE_URL, AUTH_SECRET and OWNER_NAME / OWNER_PHONE / OWNER_PASSWORD
+#    then set DATABASE_URL, AUTH_SECRET and SUPER_ADMIN_NAME / SUPER_ADMIN_PHONE
 
-# 3. Create tables, default permissions and the first owner account
+# 3. Create tables, default permissions and the super admin account
 pnpm db:migrate
 pnpm db:seed
 
@@ -83,8 +99,11 @@ pnpm dev:api
 pnpm dev:web
 ```
 
-Open http://localhost:5173, enter the owner's mobile number, and read the code from the API
-terminal (look for `[dev sms] OTP for …`). Then enter the code and the owner password.
+The seed prints the super admin's one-time password in the terminal, once. Open
+http://localhost:5173, sign in with that mobile number and password, and pick your own password.
+Then add the rest of the staff from **Users**, and students with their parents from **Admit a
+student**. If the one-time password is lost, run `pnpm --filter @coaching/api reset-password 98XXXXXXXX`
+for a new one.
 
 Mobile apps: copy `apps/<app>/.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to your
 computer's LAN address (and `PUBLIC_API_URL` in the API's `.env` to the same, so the payment
@@ -147,8 +166,9 @@ it. Build the connection string as `mysql://CPANELUSER_dbuser:PASSWORD@localhost
    - Application startup file: `app.js`
 3. Add the environment variables from `apps/api/.env.example`: `NODE_ENV=production`,
    `DATABASE_URL`, `AUTH_SECRET`, `CORS_ORIGINS=https://example.com`, `COOKIE_DOMAIN=example.com`,
-   and the MSG91 settings (`SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`; the API
-   refuses to start in production with the console SMS stub).
+   and `SUPER_ADMIN_NAME` / `SUPER_ADMIN_PHONE` for the first account. Sign-in needs no SMS; add
+   the MSG91 settings (`SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_SMS_TEMPLATE_ID`) once the
+   account is ready, for notices and alerts.
 4. Upload the contents of `deploy/api/` into `~/coaching-api/` (File Manager, or
    `rsync -av deploy/api/ user@host:coaching-api/`).
 5. Open SSH or cPanel _Terminal_ and run the migrations and seed once, inside the app's
@@ -157,8 +177,12 @@ it. Build the connection string as `mysql://CPANELUSER_dbuser:PASSWORD@localhost
    ```bash
    source ~/nodevenv/coaching-api/22/bin/activate && cd ~/coaching-api
    node dist/migrate.cjs
-   OWNER_NAME="…" OWNER_PHONE="98…" OWNER_PASSWORD="…" node dist/seed.cjs
+   node dist/seed.cjs
    ```
+
+   The seed prints the super admin's one-time password in this terminal only. Sign in with it and
+   pick your own password. To give an account a new one-time password from the terminal (for
+   example if the super admin forgets theirs), run `node dist/reset-password.cjs 98XXXXXXXX`.
 
 6. Click _Restart_ on the app, then check `https://api.example.com/health`.
 7. cPanel → _Cron Jobs_: add a job every 2 minutes (`*/2 * * * *`) that runs the background work
@@ -220,6 +244,7 @@ merge them in order.
 | #18 | Hindi and Marathi in the phone apps: a language switch on the sign-in screen and under More, with tabs, home, sign-in and menus translated; the choice is saved on the account, so app notifications (fee, attendance, test, homework, meeting and other family messages) also come in Hindi or Marathi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ready for review |
 | #19 | More than one centre: a centre switch in the admin's top bar that narrows students, enquiries, batches, fee dues and the home screen; the owner can tie front-desk and teacher accounts to the centres they work at, and those staff then see only those centres (walk-in enquiries with no centre yet show at every desk); a Centres page compares each centre's month: students, admissions, enquiries, money collected, overdue fees and attendance                                                                                                                                                                                                                                                                                                                                           | Ready for review |
 | #20 | iPhone release notes: a guide in `docs/ios.md` to putting the three apps on the App Store (what is set up, the Apple account, building without a Mac, Apple's review), build settings for each app, and a demo sign-in for store reviewers that is off unless switched on                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ready for review |
+| #21 | Sign-in by mobile number and password for everyone, with no OTP: a super admin role adds every account, the app makes a one-time password that must be changed at first sign-in, only an admin resets a password, parents are added with the student on the admission form, scholarship candidates are added by the office, and sign-in is limited after wrong tries                                                                                                                                                                                                                                                                                                                                                                                                                             | Ready for review |
 
 Defaults in use until the client decides otherwise: a neutral brand (change it in Settings →
 Branding), fees quoted excluding GST with 18% added on top, Razorpay in test mode, console stubs
@@ -230,8 +255,8 @@ children.
 
 Nothing here is paid for or signed up yet. The code works with stubs until these exist.
 
-- **MSG91** (or another SMS provider): account, DLT registration of the sender ID and the OTP and
-  notice templates. DLT approval takes days, so start early. Then set `SMS_PROVIDER=msg91`.
+- **MSG91** (or another SMS provider): account, DLT registration of the sender ID and the notice
+  templates (sign-in needs no SMS). DLT approval takes days, so start early. Then set `SMS_PROVIDER=msg91`.
 - **WhatsApp Business** through MSG91: a number, Meta business verification, and approval of the
   templates listed in `apps/api/src/notify/templates.ts` (same names and parameter order).
 - **Razorpay**: business account and KYC; live keys go in `RAZORPAY_KEY_ID`,

@@ -40,7 +40,7 @@ describeDb('tests: question bank, marks, ranks, online tests, report cards', () 
       topics: ['Projectile motion'],
     });
     const admit = (name: string, extra: Record<string, unknown>, guardianPhone: string) =>
-      t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name, ...extra },
         guardians: [{ name: `Parent of ${name}`, phone: guardianPhone, relation: 'mother' }],
         batchIds: [a.batch.id],

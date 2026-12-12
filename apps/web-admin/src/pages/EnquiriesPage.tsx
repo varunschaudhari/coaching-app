@@ -63,7 +63,7 @@ import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { formatDate, formatDateTime, formatTime, todayIst } from '../lib/format';
 import { toOptions, useLookups, useSave } from '../lib/hooks';
-import { useCan } from '../lib/session';
+import { useCanAdmit } from '../lib/session';
 import { useCentre } from '../lib/centre';
 
 export const STATUS_TONE: Record<EnquiryStatus, Tone> = {
@@ -115,7 +115,7 @@ function queryFor(view: View): string {
 
 export function EnquiriesPage() {
   const navigate = useNavigate();
-  const canAdmit = useCan('admissions.manage');
+  const canAdmit = useCanAdmit();
   const [filters, setFilters] = useState({ view: 'open' as View, q: '', source: '', mine: false });
   const [page, setPage] = useState(1);
   const { view, q, source, mine } = filters;
@@ -665,7 +665,7 @@ function EnquiryFormModal({
 
 function EnquiryDrawer({ id, onClose }: { id: number; onClose: () => void }) {
   const navigate = useNavigate();
-  const canAdmit = useCan('admissions.manage');
+  const canAdmit = useCanAdmit();
   const detail = useQuery({
     queryKey: [...enquiriesKey, 'detail', id],
     queryFn: () => api.get<EnquiryDetail>(`/enquiries/${id}`),

@@ -7,8 +7,6 @@ import {
 } from '@coaching/types';
 import {
   boolean,
-  char,
-  datetime,
   decimal,
   index,
   int,
@@ -101,6 +99,8 @@ export const scholarshipCandidates = mysqlTable(
     nameKey: varchar('name_key', { length: 120 }).notNull(),
     parentName: varchar('parent_name', { length: 120 }),
     phone: varchar('phone', { length: 16 }).notNull(),
+    /** scrypt hash of the access code the institute gives the family for the test page. */
+    accessCodeHash: varchar('access_code_hash', { length: 255 }),
     email: varchar('email', { length: 160 }),
     classLevel: varchar('class_level', { length: 20 }),
     school: varchar('school', { length: 120 }),
@@ -133,20 +133,4 @@ export const scholarshipCandidates = mysqlTable(
     index('scholarship_candidates_enquiry_idx').on(t.enquiryId),
     index('scholarship_candidates_order_idx').on(t.gatewayOrderId),
   ],
-);
-
-/** Codes for the public registration page; kept apart from sign-in codes. */
-export const scholarshipOtps = mysqlTable(
-  'scholarship_otps',
-  {
-    id: id(),
-    phone: varchar('phone', { length: 16 }).notNull(),
-    codeHash: char('code_hash', { length: 64 }).notNull(),
-    expiresAt: datetime('expires_at', { mode: 'date', fsp: 3 }).notNull(),
-    attempts: int('attempts').notNull().default(0),
-    consumedAt: datetime('consumed_at', { mode: 'date', fsp: 3 }),
-    requestIp: varchar('request_ip', { length: 45 }),
-    createdAt: createdAt(),
-  },
-  (t) => [index('scholarship_otps_phone_idx').on(t.phone, t.createdAt)],
 );

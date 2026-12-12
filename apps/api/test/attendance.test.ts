@@ -52,14 +52,14 @@ describeDb('attendance: marking, absent alerts, reports', () => {
     await slot(6, a.physics.id, '09:00', '10:30');
     await slot(6, a.chemistry.id, '17:00', '18:00');
     await slot(1, a.physics.id, '09:00', '10:30');
-    kabir = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    kabir = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Kabir Rao', phone: PHONES.student },
       guardians: [{ name: 'Sunita Rao', phone: PHONES.parent, relation: 'mother' }],
       batchIds: [a.batch.id],
       joinedOn: '2026-12-01',
       consents,
     });
-    aarav = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    aarav = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Aarav Shah' },
       guardians: [{ name: 'Nikhil Shah', phone: '9811111111', relation: 'father' }],
       batchIds: [a.batch.id],

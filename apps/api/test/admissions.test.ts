@@ -6,6 +6,7 @@ import type {
   EnquiryDetail,
   FunnelReport,
   Page,
+  NewLogin,
   Student,
   StudentListItem,
   TimetableSlot,
@@ -236,7 +237,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
     });
 
     it('admits from the enquiry and reports the funnel', async () => {
-      const student = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      const student = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name: 'Aarav Shah', classLevel: '11' },
         guardians: [{ name: 'Nikhil Shah', phone: '9811111111', relation: 'father' }],
         batchIds: [a.batch.id],
@@ -251,7 +252,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
         studentId: student.id,
         nextFollowUpOn: null,
       });
-      const again = await t.call('frontDesk', 'POST', '/admissions', {
+      const again = await t.call('superAdmin', 'POST', '/admissions', {
         student: { name: 'Aarav Shah' },
         guardians: [{ name: 'Nikhil Shah', phone: '9811111111' }],
         joinedOn: '2026-12-13',
@@ -281,7 +282,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
     let kabir: Student;
 
     it('admits a student, reusing existing accounts, with an admission number', async () => {
-      kabir = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      kabir = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name: 'Kabir Rao', phone: PHONES.student, dob: '2010-05-04', gender: 'male' },
         guardians: [
           { name: 'Sunita Rao', phone: PHONES.parent, relation: 'mother' },
@@ -306,6 +307,24 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
       expect(kabir.enrollments).toEqual([
         expect.objectContaining({ batchId: a.batch.id, status: 'active', startsOn: '2026-12-12' }),
       ]);
+      // Only the new father gets a login; existing accounts keep their password.
+      const { logins } = kabir as Student & { logins: NewLogin[] };
+      expect(logins).toEqual([
+        expect.objectContaining({ name: 'Vikram Rao', role: 'parent', phone: '+919855555555' }),
+      ]);
+      expect(logins[0]!.oneTimePassword).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+      const first = await t.app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        payload: { phone: '9855555555', password: logins[0]!.oneTimePassword },
+      });
+      expect(first.json().user).toMatchObject({ role: 'parent', mustChangePassword: true });
+    });
+
+    it('leaves admissions, and the logins they make, to the super admin', async () => {
+      for (const as of ['owner', 'frontDesk'] as const) {
+        expect((await t.call(as, 'POST', '/admissions', {})).status, as).toBe(403);
+      }
     });
 
     it('sends the welcome by SMS when WhatsApp was not allowed', async () => {
@@ -322,21 +341,21 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
     });
 
     it('needs data consent and different numbers for guardians', async () => {
-      const noConsent = await t.call('frontDesk', 'POST', '/admissions', {
+      const noConsent = await t.call('superAdmin', 'POST', '/admissions', {
         student: { name: 'X' },
         guardians: [{ name: 'Y', phone: '9866666666' }],
         joinedOn: '2026-12-12',
         consents: { dataProcessing: false },
       });
       expect(noConsent.status).toBe(400);
-      const sameNumber = await t.call('frontDesk', 'POST', '/admissions', {
+      const sameNumber = await t.call('superAdmin', 'POST', '/admissions', {
         student: { name: 'X', phone: '9866666666' },
         guardians: [{ name: 'Y', phone: '9866666666' }],
         joinedOn: '2026-12-12',
         consents,
       });
       expect(sameNumber.status).toBe(400);
-      const staffNumber = await t.call('frontDesk', 'POST', '/admissions', {
+      const staffNumber = await t.call('superAdmin', 'POST', '/admissions', {
         student: { name: 'X' },
         guardians: [{ name: 'Y', phone: PHONES.teacher }],
         joinedOn: '2026-12-12',
@@ -347,7 +366,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
     });
 
     it('links a sibling to the same parent login', async () => {
-      const sister = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      const sister = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name: 'Anaya Rao' },
         guardians: [{ name: 'Sunita Rao', phone: PHONES.parent, relation: 'mother' }],
         batchIds: [small.id],
@@ -361,7 +380,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
     });
 
     it('keeps batches within capacity unless told otherwise', async () => {
-      const full = await t.call('frontDesk', 'POST', '/admissions', {
+      const full = await t.call('superAdmin', 'POST', '/admissions', {
         student: { name: 'Late Comer' },
         guardians: [{ name: 'LC Parent', phone: '9877777777' }],
         batchIds: [small.id],
@@ -369,7 +388,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
         consents,
       });
       expect(full.status).toBe(409);
-      const over = await t.ok<Student>('owner', 'POST', '/admissions', {
+      const over = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name: 'Late Comer' },
         guardians: [{ name: 'LC Parent', phone: '9877777777' }],
         batchIds: [small.id],
@@ -477,7 +496,7 @@ describeDb('admissions: enquiries, demos, students and guardians', () => {
     it('adds and removes a guardian but keeps at least one', async () => {
       const anaya = (await t.ok<Page<StudentListItem>>('owner', 'GET', '/students?q=Anaya'))
         .items[0]!;
-      let s = await t.ok<Student>('frontDesk', 'POST', `/students/${anaya.id}/guardians`, {
+      let s = await t.ok<Student>('superAdmin', 'POST', `/students/${anaya.id}/guardians`, {
         name: 'Vikram Rao',
         phone: '9855555555',
         relation: 'father',

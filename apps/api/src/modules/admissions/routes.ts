@@ -17,6 +17,7 @@ import {
   studentQuerySchema,
   studentUpdateBodySchema,
   type EnquiryStatus,
+  STAFF_ROLES,
 } from '@coaching/types';
 import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -42,6 +43,8 @@ import type { AdmissionsService } from './service';
 
 const enquiryPerm = requirePermission('enquiries.manage');
 const admissionPerm = requirePermission('admissions.manage');
+/** Admitting a student or linking a parent makes logins, which only the super admin does by default. */
+const makesLogins = requirePermission('users.manage');
 const readStudents = requirePermission('users.read');
 
 /** Pipeline order; a demo or follow-up never moves an enquiry backwards. */
@@ -115,7 +118,7 @@ export function registerAdmissionsRoutes(
   async function checkAssignee(userId: number | null) {
     if (!userId) return;
     const [u] = await db.select().from(users).where(eq(users.id, userId));
-    if (!u || !u.isActive || !['owner', 'front_desk', 'teacher'].includes(u.role))
+    if (!u || !u.isActive || !(STAFF_ROLES as readonly string[]).includes(u.role))
       badRequest('Assign the enquiry to an active staff member.');
   }
 
@@ -279,9 +282,9 @@ export function registerAdmissionsRoutes(
 
   // ---------------- Admissions ----------------
 
-  app.post('/admissions', { preHandler: admissionPerm }, async (request, reply) => {
+  app.post('/admissions', { preHandler: [admissionPerm, makesLogins] }, async (request, reply) => {
     const body = parseOrThrow(admissionBodySchema, request.body);
-    const studentId = await admissions.admit(body);
+    const { studentId, logins } = await admissions.admit(body);
     const student = await admissions.getStudent(studentId);
     await audit(
       request,
@@ -310,7 +313,7 @@ export function registerAdmissionsRoutes(
       });
     }
     reply.code(201);
-    return student;
+    return { ...student, logins };
   });
 
   // ---------------- Students ----------------
@@ -439,37 +442,42 @@ export function registerAdmissionsRoutes(
     return admissions.getStudent(en.studentId);
   });
 
-  app.post('/students/:id/guardians', { preHandler: admissionPerm }, async (request, reply) => {
-    const { id } = parseOrThrow(idParamSchema, request.params);
-    const body = parseOrThrow(guardianInputSchema, request.body);
-    const student = await admissions.getStudent(id);
-    if (student.phone === body.phone) badRequest("That is the student's own number.");
-    if (student.guardians.length >= 3) conflict('A student can have three guardians at most.');
-    await db.transaction(async (tx) => {
-      const guardianId = await admissions.findOrCreateGuardian(tx as never, body);
-      if (student.guardians.some((g) => g.id === guardianId)) conflict('Already linked.');
-      if (body.isPrimary)
-        await tx
-          .update(studentGuardians)
-          .set({ isPrimary: false })
-          .where(eq(studentGuardians.studentId, id));
-      await tx.insert(studentGuardians).values({
-        studentId: id,
-        guardianId,
-        relation: body.relation,
-        isPrimary: body.isPrimary || student.guardians.length === 0,
+  app.post(
+    '/students/:id/guardians',
+    { preHandler: [admissionPerm, makesLogins] },
+    async (request, reply) => {
+      const { id } = parseOrThrow(idParamSchema, request.params);
+      const body = parseOrThrow(guardianInputSchema, request.body);
+      const student = await admissions.getStudent(id);
+      if (student.phone === body.phone) badRequest("That is the student's own number.");
+      if (student.guardians.length >= 3) conflict('A student can have three guardians at most.');
+      const login = await db.transaction(async (tx) => {
+        const { guardianId, login } = await admissions.findOrCreateGuardian(tx as never, body);
+        if (student.guardians.some((g) => g.id === guardianId)) conflict('Already linked.');
+        if (body.isPrimary)
+          await tx
+            .update(studentGuardians)
+            .set({ isPrimary: false })
+            .where(eq(studentGuardians.studentId, id));
+        await tx.insert(studentGuardians).values({
+          studentId: id,
+          guardianId,
+          relation: body.relation,
+          isPrimary: body.isPrimary || student.guardians.length === 0,
+        });
+        return login;
       });
-    });
-    await audit(
-      request,
-      'student.guardian.add',
-      'student',
-      id,
-      `Linked ${body.name} to ${student.name}`,
-    );
-    reply.code(201);
-    return admissions.getStudent(id);
-  });
+      await audit(
+        request,
+        'student.guardian.add',
+        'student',
+        id,
+        `Linked ${body.name} to ${student.name}`,
+      );
+      reply.code(201);
+      return { ...(await admissions.getStudent(id)), logins: login ? [login] : [] };
+    },
+  );
 
   app.delete(
     '/students/:id/guardians/:guardianId',

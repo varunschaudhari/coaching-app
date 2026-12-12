@@ -96,7 +96,7 @@ describeDb('papers, import, chapter analytics and practice', () => {
       name: 'Kinematics',
     });
     optics = await t.ok('owner', 'POST', '/chapters', { subjectId: a.physics.id, name: 'Optics' });
-    kabir = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    kabir = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Kabir Rao', phone: PHONES.student },
       guardians: [{ name: 'Parent of Kabir', phone: PHONES.parent, relation: 'mother' }],
       batchIds: [a.batch.id],

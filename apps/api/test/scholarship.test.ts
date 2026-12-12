@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type {
+  AddedCandidate,
   Candidate,
   CandidateAttempt,
   CandidateSession,
@@ -49,26 +50,38 @@ describeDb('scholarship entrance test', () => {
     };
   }
 
+  /** The latest access code given out for each number (any of a family's codes works). */
+  const codes: Record<string, string> = {};
+
   async function signIn(phone: string, slug = SLUG) {
-    const otp = await as(null, 'POST', `/public/scholarships/${slug}/otp`, { phone });
-    if (otp.status !== 200) throw new Error(`otp → ${otp.status} ${otp.raw}`);
-    const code = t.sms.lastCode(`+91${phone}`);
     const res = await as<CandidateSession>(null, 'POST', `/public/scholarships/${slug}/session`, {
       phone,
-      code,
+      code: codes[phone],
     });
     if (res.status !== 200) throw new Error(`session → ${res.status} ${res.raw}`);
-    t.clock.advance(31_000);
     return res.body;
   }
 
-  async function register(token: string, studentName: string, extra: object = {}, slug = SLUG) {
-    const res = await as<{ candidateId: number; candidates: PublicCandidate[] }>(
-      token,
+  /** The office adds a candidate; the family gets the access code from the office. */
+  async function add(
+    phone: string,
+    studentName: string,
+    extra: object = {},
+    scholarshipId = test.id,
+  ) {
+    const res = await t.call<AddedCandidate>(
+      'frontDesk',
       'POST',
-      `/public/scholarships/${slug}/candidates`,
-      { studentName, parentName: `Parent of ${studentName}`, classLevel: 'Class 10', ...extra },
+      `/scholarships/${scholarshipId}/candidates`,
+      {
+        studentName,
+        parentName: `Parent of ${studentName}`,
+        phone,
+        classLevel: 'Class 10',
+        ...extra,
+      },
     );
+    if (res.status === 201) codes[phone] = res.body.accessCode;
     return res;
   }
 
@@ -160,31 +173,55 @@ describeDb('scholarship entrance test', () => {
   let s3: string;
   const ids = {} as Record<'aarav' | 'anaya' | 'bhavya' | 'chirag', number>;
 
-  it('registers children by a parent phone code and makes each an enquiry', async () => {
-    // Wrong code.
-    await as(null, 'POST', pub('/otp'), { phone: '9876500001' });
-    const wrong = await as(null, 'POST', pub('/session'), { phone: '9876500001', code: '000000' });
-    expect([401, 429]).toContain(wrong.status);
-    t.clock.advance(31_000);
+  it('lets only the office add candidates, each with an access code, and makes each an enquiry', async () => {
+    // Families cannot sign themselves up any more.
+    expect(
+      (
+        await as(null, 'POST', pub('/candidates'), {
+          studentName: 'Self Signup',
+          parentName: 'P',
+          classLevel: 'Class 10',
+        })
+      ).status,
+    ).toBe(404);
+    expect((await as(null, 'POST', pub('/otp'), { phone: '9876500001' })).status).toBe(404);
+    const teacherAdd = await t.call('teacher', 'POST', `/scholarships/${test.id}/candidates`, {
+      studentName: 'X',
+      parentName: 'Y',
+      phone: '9876500001',
+      classLevel: 'Class 10',
+    });
+    expect(teacherAdd.status).toBe(403);
 
-    const first = await signIn('9876500001');
-    expect(first.candidates).toEqual([]);
-    s1 = first.token;
-    expect((await register(s1, 'Young One', { classLevel: 'Class 9' })).status).toBe(400);
-    const aarav = await register(s1, 'Aarav Shah', { school: 'City School' });
+    expect((await add('9876500001', 'Young One', { classLevel: 'Class 9' })).status).toBe(400);
+    const aarav = await add('9876500001', 'Aarav Shah', { school: 'City School' });
     expect(aarav.status).toBe(201);
+    expect(aarav.body).toMatchObject({ rollNo: `S${test.id}-0001`, phone: '+919876500001' });
+    expect(aarav.body.accessCode).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+    const aaravCode = aarav.body.accessCode;
     ids.aarav = aarav.body.candidateId;
-    const anaya = await register(s1, 'Anaya Shah');
+    const anaya = await add('9876500001', 'Anaya Shah');
     ids.anaya = anaya.body.candidateId;
-    expect(anaya.body.candidates.map((c) => c.rollNo)).toEqual([
+    // Same child again: no second registration.
+    expect((await add('9876500001', '  aarav   SHAH ')).status).toBe(409);
+
+    // A wrong code gets a plain refusal; either child's code signs the family in.
+    const wrong = await as(null, 'POST', pub('/session'), {
+      phone: '9876500001',
+      code: 'abcd-efgh-jkmn',
+    });
+    expect(wrong.status).toBe(401);
+    const first = await as<CandidateSession>(null, 'POST', pub('/session'), {
+      phone: '9876500001',
+      code: aaravCode.toUpperCase(),
+    });
+    expect(first.status).toBe(200);
+    s1 = first.body.token;
+    expect(first.body.candidates.map((c) => c.rollNo)).toEqual([
       `S${test.id}-0001`,
       `S${test.id}-0002`,
     ]);
-    // Same child again: no second registration.
-    const again = await register(s1, '  aarav   SHAH ');
-    expect(again.status).toBe(200);
-    expect(again.body.candidates).toHaveLength(2);
-    expect(again.body.candidates[0]).toMatchObject({
+    expect(first.body.candidates[0]).toMatchObject({
       stage: 'payment_due',
       feeStatus: 'pending',
       canStart: false,
@@ -196,10 +233,26 @@ describeDb('scholarship entrance test', () => {
       phone: '9876500002',
       source: 'walk_in',
     });
+    ids.bhavya = (await add('9876500002', 'Bhavya Rao')).body.candidateId;
     s2 = (await signIn('9876500002')).token;
-    ids.bhavya = (await register(s2, 'Bhavya Rao')).body.candidateId;
+    ids.chirag = (await add('9876500003', 'Chirag Iyer')).body.candidateId;
     s3 = (await signIn('9876500003')).token;
-    ids.chirag = (await register(s3, 'Chirag Iyer')).body.candidateId;
+
+    // A lost code: the office gives a new one and the old one stops working.
+    const fresh = await t.ok<AddedCandidate>(
+      'frontDesk',
+      'POST',
+      `/scholarship-candidates/${ids.chirag}/access-code`,
+      undefined,
+      200,
+    );
+    expect(fresh.accessCode).not.toBe(codes['9876500003']);
+    const old = await as(null, 'POST', pub('/session'), {
+      phone: '9876500003',
+      code: codes['9876500003'],
+    });
+    expect(old.status).toBe(401);
+    codes['9876500003'] = fresh.accessCode;
 
     // A session for one number cannot see another's children.
     expect((await as(s1, 'POST', pub(`/candidates/${ids.chirag}/pay`))).status).toBe(403);
@@ -312,8 +365,6 @@ describeDb('scholarship entrance test', () => {
     s1 = (await signIn('9876500001')).token;
     s2 = (await signIn('9876500002')).token;
     s3 = (await signIn('9876500003')).token;
-    // Registration has closed.
-    expect((await register(s1, 'Late Comer')).status).toBe(409);
 
     const me = await as<{ candidates: PublicCandidate[] }>(s1, 'GET', pub('/me'));
     expect(me.body.candidates.find((c) => c.id === ids.aarav)?.canStart).toBe(true);
@@ -419,7 +470,7 @@ describeDb('scholarship entrance test', () => {
     expect(t.providers.whatsapp.sent.length - before).toBe(3);
 
     // Admission from the enquiry carries the award to the fee.
-    aaravStudent = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    aaravStudent = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Aarav Shah', classLevel: 'Class 10' },
       guardians: [{ name: 'Parent of Aarav Shah', phone: '9876500001', relation: 'father' }],
       batchIds: [a.batch.id],
@@ -501,22 +552,12 @@ describeDb('scholarship entrance test', () => {
     expect(centre).toMatchObject({ slug: 'centre-scholarship', feeTotal: 0, maxMarks: 100 });
     await t.ok('owner', 'POST', `/scholarships/${centre.id}/status`, { status: 'open' }, 200);
 
-    const session = await signIn('9876500004', 'centre-scholarship');
-    const noCentre = await register(session.token, 'Dev Kumar', {}, 'centre-scholarship');
+    const noCentre = await add('9876500004', 'Dev Kumar', {}, centre.id);
     expect(noCentre.status).toBe(400);
-    const dev = await register(
-      session.token,
-      'Dev Kumar',
-      { centreId: a.centre.id },
-      'centre-scholarship',
-    );
-    const diya = await register(
-      session.token,
-      'Diya Kumar',
-      { centreId: a.centre.id },
-      'centre-scholarship',
-    );
-    expect(dev.body.candidates[0]).toMatchObject({ stage: 'ready', feeStatus: 'not_needed' });
+    const dev = await add('9876500004', 'Dev Kumar', { centreId: a.centre.id }, centre.id);
+    const diya = await add('9876500004', 'Diya Kumar', { centreId: a.centre.id }, centre.id);
+    const session = await signIn('9876500004', 'centre-scholarship');
+    expect(session.candidates[0]).toMatchObject({ stage: 'ready', feeStatus: 'not_needed' });
 
     const url = `/scholarships/${centre.id}/marks`;
     expect(

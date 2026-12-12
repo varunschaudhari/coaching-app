@@ -11,6 +11,7 @@ import {
   type FunnelReport,
   type Guardian,
   type LeadSource,
+  type NewLogin,
   type Page,
   type Student,
   type StudentListItem,
@@ -37,6 +38,7 @@ import {
 import type { z } from 'zod';
 import type { Services } from '../../core/services';
 import { nextSequence } from '../../core/sequence';
+import { issueOneTimePassword } from '../../users/accounts';
 import {
   batches,
   classSessions,
@@ -222,7 +224,7 @@ export class AdmissionsService {
    * Admits a student: creates the logins (or reuses a parent's for siblings), the profile,
    * the guardian links and enrolments, and closes the enquiry. One transaction.
    */
-  async admit(input: AdmissionInput): Promise<number> {
+  async admit(input: AdmissionInput): Promise<{ studentId: number; logins: NewLogin[] }> {
     await this.checkCapacity(input.batchIds, input.allowOverCapacity);
     const guardianPhones = input.guardians.map((g) => g.phone);
     if (input.student.phone && guardianPhones.includes(input.student.phone)) {
@@ -238,7 +240,8 @@ export class AdmissionsService {
     const year = this.today().slice(0, 4);
     const now = this.s.now();
 
-    return this.db.transaction(async (tx) => {
+    const logins: NewLogin[] = [];
+    const studentId = await this.db.transaction(async (tx) => {
       let studentUserId: number | null = null;
       if (input.student.phone) {
         const [existing] = await tx
@@ -257,11 +260,25 @@ export class AdmissionsService {
           }
           studentUserId = existing.id;
         } else {
+          const { oneTimePassword, passwordHash } = await issueOneTimePassword();
           const [u] = await tx
             .insert(users)
-            .values({ name: input.student.name, phone: input.student.phone, role: 'student' })
+            .values({
+              name: input.student.name,
+              phone: input.student.phone,
+              role: 'student',
+              passwordHash,
+              mustChangePassword: true,
+            })
             .$returningId();
           studentUserId = u!.id;
+          logins.push({
+            userId: u!.id,
+            name: input.student.name,
+            role: 'student',
+            phone: input.student.phone,
+            oneTimePassword,
+          });
         }
       }
 
@@ -286,7 +303,8 @@ export class AdmissionsService {
 
       const anyPrimary = input.guardians.some((g) => g.isPrimary);
       for (const [i, g] of input.guardians.entries()) {
-        const guardianId = await this.findOrCreateGuardian(tx as never, g);
+        const { guardianId, login } = await this.findOrCreateGuardian(tx as never, g);
+        if (login) logins.push(login);
         await tx.insert(studentGuardians).values({
           studentId,
           guardianId,
@@ -313,15 +331,20 @@ export class AdmissionsService {
       }
       return studentId;
     });
+    return { studentId, logins };
   }
 
-  /** Reuses a parent's login when they already have a child here (siblings). */
+  /**
+   * Reuses a parent's login when they already have a child here (siblings); otherwise makes one,
+   * with a one-time password returned as `login`.
+   */
   async findOrCreateGuardian(
     tx: typeof this.s.db,
     g: { name: string; phone: string; email: string | null; occupation: string | null },
-  ): Promise<number> {
+  ): Promise<{ guardianId: number; login: NewLogin | null }> {
     const [existing] = await tx.select().from(users).where(eq(users.phone, g.phone));
     let userId: number;
+    let login: NewLogin | null = null;
     if (existing) {
       if (existing.role !== 'parent') {
         conflict(
@@ -330,11 +353,19 @@ export class AdmissionsService {
       }
       userId = existing.id;
     } else {
+      const { oneTimePassword, passwordHash } = await issueOneTimePassword();
       const [u] = await tx
         .insert(users)
-        .values({ name: g.name, phone: g.phone, role: 'parent' })
+        .values({
+          name: g.name,
+          phone: g.phone,
+          role: 'parent',
+          passwordHash,
+          mustChangePassword: true,
+        })
         .$returningId();
       userId = u!.id;
+      login = { userId, name: g.name, role: 'parent', phone: g.phone, oneTimePassword };
     }
     const [guardian] = await tx.select().from(guardians).where(eq(guardians.userId, userId));
     if (guardian) {
@@ -347,13 +378,13 @@ export class AdmissionsService {
           })
           .where(eq(guardians.id, guardian.id));
       }
-      return guardian.id;
+      return { guardianId: guardian.id, login };
     }
     const [row] = await tx
       .insert(guardians)
       .values({ userId, email: g.email, occupation: g.occupation })
       .$returningId();
-    return row!.id;
+    return { guardianId: row!.id, login };
   }
 
   // ---------------- Students ----------------

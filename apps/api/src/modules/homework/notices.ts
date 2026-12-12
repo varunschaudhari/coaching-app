@@ -4,6 +4,7 @@ import {
   type Notice,
   type NoticeForMe,
   type NoticeInput,
+  STAFF_ROLES,
 } from '@coaching/types';
 import { and, desc, eq, inArray, isNull, or, gte, sql, type SQL } from 'drizzle-orm';
 import type { Services } from '../../core/services';
@@ -74,9 +75,7 @@ export class NoticesService {
       const staff = await this.db
         .select({ id: users.id })
         .from(users)
-        .where(
-          and(eq(users.isActive, true), inArray(users.role, ['owner', 'front_desk', 'teacher'])),
-        );
+        .where(and(eq(users.isActive, true), inArray(users.role, [...STAFF_ROLES])));
       add(staff.map((u) => u.id));
     }
     if (n.audience === 'everyone') add(await this.families(undefined, true, true));

@@ -52,22 +52,19 @@ TestFlight on a few phones before sending it for review.
 
 ## Review sign-in
 
-Apple's reviewers must be able to sign in, and they cannot receive an SMS code. The API has
-a switch for this, off by default:
+Apple's reviewers must be able to sign in. Sign-in is by mobile number and password, with no
+SMS, so they need ordinary demo accounts and nothing on the API has to change.
 
-```sh
-REVIEW_LOGIN_PHONES=9800000101,9800000102,9800000103
-REVIEW_LOGIN_CODE=<six digits, not all the same>
-```
-
-1. Create one demo student, one demo parent (linked to that student) and one demo teacher in
-   the admin, using these numbers, with a demo batch, a few days of attendance, a test result
+1. In the admin, add one demo teacher under **Users**, and admit one demo student with one demo
+   parent on **Admit a student**. Give them a demo batch, a few days of attendance, a test result
    and a small fee plan, so every screen has something in it.
-2. Set the two values on the API and restart it. Those numbers then get the fixed code and no
-   SMS. The usual limits still apply, and the teacher still needs the staff password.
-3. In App Store Connect, under **App Review Information**, give the number, the code and, for
-   the teacher app, the password.
-4. Once all three apps are approved, remove both values and restart the API.
+2. Sign in once to each demo account with the one-time password the admin shows, and pick a
+   password of your own for it. Keep these passwords only in App Store Connect and your own
+   password manager.
+3. In App Store Connect, under **App Review Information**, give the mobile number and that
+   password for each app.
+4. Once all three apps are approved, deactivate the demo accounts under **Users**, or reset their
+   passwords, so the review passwords stop working.
 
 ## Things Apple's review looks at
 

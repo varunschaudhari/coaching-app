@@ -1,9 +1,9 @@
-import { normalizeIndianMobile, OTP_LENGTH } from '@coaching/types';
-import { useEffect, useRef, useState } from 'react';
+import { normalizeIndianMobile } from '@coaching/types';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
+  ScrollView,
   StyleSheet,
   View,
   type TextInputInstance,
@@ -13,64 +13,75 @@ import { LOCALE_LABELS, LOCALES } from '@coaching/i18n';
 import { errorMessage, useApi } from '../api';
 import { useI18n } from '../i18n';
 import type { AppRole } from '../logic';
-import { useSession } from '../session';
+import { useSession, useUser } from '../session';
 import { ink, radius, space, useTheme } from '../theme';
 import { Button, Chip, Field, Notice, T } from '../ui';
 
-export function LoginScreen({ role }: { role: AppRole }) {
-  const api = useApi();
+/** The coloured top half shared by the sign-in and new-password screens. */
+function Hero({ subtitle }: { subtitle: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.hero, { backgroundColor: theme.brand[600], paddingTop: insets.top + 40 }]}>
+      <View style={[styles.logo, { backgroundColor: theme.onBrand }]}>
+        <T v="title" color={theme.brand[600]}>
+          {theme.shortName}
+        </T>
+      </View>
+      <T v="display" color={theme.onBrand} style={{ marginTop: space.lg }}>
+        {theme.institute.name}
+      </T>
+      <T v="body" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
+        {subtitle}
+      </T>
+    </View>
+  );
+}
+
+function Sheet({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: '#fff' }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+      <View style={{ height: insets.bottom }} />
+    </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * Mobile number and password. Accounts are made by the institute, so there is no sign-up and
+ * no SMS code; a forgotten password is reset by the office.
+ */
+export function LoginScreen({ role }: { role: AppRole }) {
+  const api = useApi();
   const { t, locale, setLocale } = useI18n();
   const { signIn, wrongApp } = useSession();
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(0);
-  const codeRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
-  useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
-
-  const sendCode = async () => {
+  const submit = async () => {
     setError(null);
+    setPhoneError(null);
     if (!normalizeIndianMobile(phone)) {
-      setError(t('mobile.login.badPhone'));
+      setPhoneError(t('mobile.login.badPhone'));
+      return;
+    }
+    if (!password) {
+      setError(t('mobile.login.badPassword'));
       return;
     }
     setBusy(true);
     try {
-      const res = await api.auth.requestOtp({ phone });
-      setWait(res.retryAfterSeconds);
-      setStep('code');
-      setCode('');
-      setTimeout(() => codeRef.current?.focus(), 200);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const verify = async () => {
-    setError(null);
-    if (code.length !== OTP_LENGTH) {
-      setError(t('mobile.login.badCode', { count: OTP_LENGTH }));
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await api.auth.verifyOtp({
-        phone,
-        code,
-        password: role === 'teacher' ? password : undefined,
-      });
+      const res = await api.auth.login({ phone, password });
       await signIn(res.token);
     } catch (e) {
       setError(errorMessage(e));
@@ -80,26 +91,9 @@ export function LoginScreen({ role }: { role: AppRole }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: '#fff' }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View
-        style={[styles.hero, { backgroundColor: theme.brand[600], paddingTop: insets.top + 40 }]}
-      >
-        <View style={[styles.logo, { backgroundColor: theme.onBrand }]}>
-          <T v="title" color={theme.brand[600]}>
-            {theme.shortName}
-          </T>
-        </View>
-        <T v="display" color={theme.onBrand} style={{ marginTop: space.lg }}>
-          {theme.institute.name}
-        </T>
-        <T v="body" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
-          {t(`mobile.login.hello.${role}`)}
-        </T>
-      </View>
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + space.xl }]}>
+    <Sheet>
+      <Hero subtitle={t(`mobile.login.hello.${role}`)} />
+      <View style={styles.sheet}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <T v="label" style={{ flex: 1 }}>
             {t(`mobile.login.title.${role}`)}
@@ -114,77 +108,130 @@ export function LoginScreen({ role }: { role: AppRole }) {
           ))}
         </View>
         {wrongApp ? <Notice tone="warn">{wrongApp}</Notice> : null}
-        {step === 'phone' ? (
-          <>
-            <Field
-              label={t('mobile.login.mobile')}
-              placeholder="98765 43210"
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              maxLength={14}
-              value={phone}
-              onChangeText={setPhone}
-              onSubmitEditing={() => void sendCode()}
-              error={error}
-              hint={t('mobile.login.phoneHint')}
-            />
-            <Button
-              label={t('mobile.login.sendCode')}
-              onPress={() => void sendCode()}
-              loading={busy}
-            />
-          </>
-        ) : (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <T v="small" style={{ flex: 1 }}>
-                {t('mobile.login.codeSent', { phone })}
-              </T>
-              <Pressable onPress={() => setStep('phone')} hitSlop={8} accessibilityRole="button">
-                <T v="small" color={theme.brand[700]} style={{ fontWeight: '600' }}>
-                  {t('mobile.login.changeNumber')}
-                </T>
-              </Pressable>
-            </View>
-            <Field
-              ref={codeRef}
-              label={t('mobile.login.code')}
-              placeholder="••••••"
-              keyboardType="number-pad"
-              autoComplete="sms-otp"
-              textContentType="oneTimeCode"
-              maxLength={OTP_LENGTH}
-              value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
-              style={{ letterSpacing: 8, fontSize: 22, textAlign: 'center' }}
-              error={role === 'teacher' ? null : error}
-            />
-            {role === 'teacher' ? (
-              <Field
-                label={t('mobile.login.password')}
-                secureTextEntry
-                autoComplete="current-password"
-                textContentType="password"
-                value={password}
-                onChangeText={setPassword}
-                onSubmitEditing={() => void verify()}
-                error={error}
-              />
-            ) : null}
-            <Button label={t('mobile.login.signIn')} onPress={() => void verify()} loading={busy} />
-            <Button
-              label={
-                wait > 0 ? t('mobile.login.resendIn', { seconds: wait }) : t('mobile.login.resend')
-              }
-              variant="ghost"
-              disabled={wait > 0 || busy}
-              onPress={() => void sendCode()}
-            />
-          </>
-        )}
+        <Field
+          label={t('mobile.login.mobile')}
+          placeholder="98765 43210"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="username"
+          maxLength={14}
+          value={phone}
+          onChangeText={setPhone}
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          error={phoneError}
+          hint={t('mobile.login.phoneHint')}
+        />
+        <Field
+          ref={passwordRef}
+          label={t('mobile.login.password')}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          value={password}
+          onChangeText={setPassword}
+          returnKeyType="go"
+          onSubmitEditing={() => void submit()}
+          error={error}
+        />
+        <Button label={t('mobile.login.signIn')} onPress={() => void submit()} loading={busy} />
+        <T v="caption" style={{ textAlign: 'center' }}>
+          {t('mobile.login.forgot')}
+        </T>
       </View>
-    </KeyboardAvoidingView>
+    </Sheet>
+  );
+}
+
+/** Shown after signing in with a one-time password, until the person picks their own. */
+export function ChangePasswordScreen() {
+  const api = useApi();
+  const { t } = useI18n();
+  const user = useUser();
+  const { passwordChanged, signOut } = useSession();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const nextRef = useRef<TextInputInstance>(null);
+  const againRef = useRef<TextInputInstance>(null);
+
+  const save = async () => {
+    setError(null);
+    if (next !== again) {
+      setError(t('mobile.password.mismatch'));
+      return;
+    }
+    setBusy(true);
+    try {
+      passwordChanged(
+        await api.auth.changePassword({ currentPassword: current, newPassword: next }),
+      );
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet>
+      <Hero subtitle={t('mobile.password.subtitle')} />
+      <View style={styles.sheet}>
+        <T v="label">{t('mobile.password.title')}</T>
+        <T v="small">{user.name}</T>
+        <Field
+          label={t('mobile.login.password')}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          value={current}
+          onChangeText={setCurrent}
+          returnKeyType="next"
+          onSubmitEditing={() => nextRef.current?.focus()}
+        />
+        <Field
+          ref={nextRef}
+          label={t('mobile.password.new')}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          value={next}
+          onChangeText={setNext}
+          returnKeyType="next"
+          onSubmitEditing={() => againRef.current?.focus()}
+          hint={t('mobile.password.hint')}
+        />
+        <Field
+          ref={againRef}
+          label={t('mobile.password.confirm')}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          value={again}
+          onChangeText={setAgain}
+          returnKeyType="go"
+          onSubmitEditing={() => void save()}
+          error={error}
+        />
+        <Button
+          label={t('mobile.password.save')}
+          onPress={() => void save()}
+          loading={busy}
+          disabled={!current || !next || !again}
+        />
+        <Button label={t('action.signOut')} variant="ghost" onPress={() => void signOut()} />
+      </View>
+    </Sheet>
   );
 }
 
@@ -204,6 +251,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     padding: space.xxl,
+    paddingBottom: space.xl,
     gap: space.lg,
     borderColor: ink[100],
   },

@@ -1,7 +1,7 @@
 import { DEFAULT_ROLE_PERMISSIONS, ROLES } from '@coaching/types';
 import {
   PhoneTakenError,
-  type OtpRecord,
+  type LoginScope,
   type Repositories,
   type SessionRecord,
   type UserRecord,
@@ -9,7 +9,7 @@ import {
 
 /**
  * In-memory repositories for tests. They follow the same rules as the
- * MySQL ones (unique phone, atomic attempt counting, single use codes).
+ * MySQL ones (unique phone, failed sign-ins counted per phone and per IP).
  */
 export function createMemoryRepositories(
   rolePermissions: Array<{ role: string; permission: string }> = ROLES.flatMap((role) =>
@@ -17,7 +17,13 @@ export function createMemoryRepositories(
   ),
 ) {
   const userRows: UserRecord[] = [];
-  const otpRows: OtpRecord[] = [];
+  const attemptRows: Array<{
+    scope: LoginScope;
+    phone: string;
+    ip: string | null;
+    success: boolean;
+    createdAt: Date;
+  }> = [];
   const sessionRows: SessionRecord[] = [];
   let nextId = 1;
 
@@ -34,49 +40,41 @@ export function createMemoryRepositories(
       },
       async create(input) {
         if (userRows.some((u) => u.phone === input.phone)) throw new PhoneTakenError();
-        const user: UserRecord = { ...input, id: nextId++, isActive: true };
+        const user: UserRecord = { ...input, id: nextId++, isActive: true, lastLoginAt: null };
         userRows.push(user);
         return user;
       },
+      async update(id, patch) {
+        const user = userRows.find((u) => u.id === id);
+        if (!user) return;
+        if (patch.phone && userRows.some((u) => u.id !== id && u.phone === patch.phone)) {
+          throw new PhoneTakenError();
+        }
+        const { passwordChangedAt: _changedAt, ...rest } = patch;
+        Object.assign(user, rest);
+      },
     },
-    otps: {
-      async create(input) {
-        otpRows.push({
-          id: nextId++,
-          phone: input.phone,
-          codeHash: input.codeHash,
-          expiresAt: input.expiresAt,
-          createdAt: input.createdAt,
-          attempts: 0,
-          consumedAt: null,
-        });
+    loginAttempts: {
+      async record(input) {
+        attemptRows.push({ ...input });
       },
-      async listCreatedSince(phone, since) {
-        return otpRows
-          .filter((o) => o.phone === phone && o.createdAt >= since)
-          .map((o) => o.createdAt)
-          .sort((a, b) => a.getTime() - b.getTime());
+      async countFailures(scope, by, value, since) {
+        return attemptRows.filter(
+          (a) => a.scope === scope && !a.success && a[by] === value && a.createdAt >= since,
+        ).length;
       },
-      async findLatestUsable(phone, now) {
-        const usable = otpRows.filter(
-          (o) => o.phone === phone && !o.consumedAt && o.expiresAt > now,
-        );
-        return usable.at(-1) ?? null;
+      async clearFailures(scope, phone) {
+        for (let i = attemptRows.length - 1; i >= 0; i--) {
+          const a = attemptRows[i]!;
+          if (a.scope === scope && a.phone === phone && !a.success) attemptRows.splice(i, 1);
+        }
       },
-      async tryUseAttempt(id, maxAttempts) {
-        const otp = otpRows.find((o) => o.id === id);
-        if (!otp || otp.attempts >= maxAttempts) return false;
-        otp.attempts += 1;
-        return true;
-      },
-      async markConsumed(id, at) {
-        const otp = otpRows.find((o) => o.id === id);
-        if (!otp || otp.consumedAt) return false;
-        otp.consumedAt = at;
-        return true;
-      },
-      async consumeAllForPhone(phone, at) {
-        for (const otp of otpRows) if (otp.phone === phone && !otp.consumedAt) otp.consumedAt = at;
+      async prune(before) {
+        const old = attemptRows.filter((a) => a.createdAt < before).length;
+        for (let i = attemptRows.length - 1; i >= 0; i--) {
+          if (attemptRows[i]!.createdAt < before) attemptRows.splice(i, 1);
+        }
+        return old;
       },
     },
     sessions: {
@@ -95,6 +93,12 @@ export function createMemoryRepositories(
         const i = sessionRows.findIndex((s) => s.tokenHash === tokenHash);
         if (i >= 0) sessionRows.splice(i, 1);
       },
+      async deleteForUser(userId, keepTokenHash) {
+        for (let i = sessionRows.length - 1; i >= 0; i--) {
+          const row = sessionRows[i]!;
+          if (row.userId === userId && row.tokenHash !== keepTokenHash) sessionRows.splice(i, 1);
+        }
+      },
     },
     permissions: {
       async listAll() {
@@ -103,5 +107,5 @@ export function createMemoryRepositories(
     },
   };
 
-  return { repos, tables: { users: userRows, otps: otpRows, sessions: sessionRows } };
+  return { repos, tables: { users: userRows, loginAttempts: attemptRows, sessions: sessionRows } };
 }

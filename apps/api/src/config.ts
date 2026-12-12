@@ -1,4 +1,3 @@
-import { normalizeIndianMobile, OTP_LENGTH } from '@coaching/types';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -18,8 +17,7 @@ const envSchema = z.object({
   WHATSAPP_PROVIDER: z.enum(['console', 'msg91']).default('console'),
   PUSH_PROVIDER: z.enum(['console', 'expo']).default('console'),
   MSG91_AUTH_KEY: z.string().optional(),
-  /** DLT-approved flow (template) ids from the MSG91 panel. */
-  MSG91_OTP_TEMPLATE_ID: z.string().optional(),
+  /** DLT-approved flow (template) id from the MSG91 panel. */
   MSG91_SMS_TEMPLATE_ID: z.string().optional(),
   /** The WhatsApp Business number connected in MSG91, digits only with country code. */
   MSG91_WHATSAPP_NUMBER: z.string().optional(),
@@ -33,25 +31,21 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   /** VdoCipher API secret, for DRM-protected recorded lectures. YouTube needs nothing. */
   VDOCIPHER_API_SECRET: z.string().optional(),
-  /**
-   * For App Store and Play Store review only: these numbers sign in with REVIEW_LOGIN_CODE and
-   * get no SMS. Point them at demo accounts and remove both once the apps are approved.
-   */
-  REVIEW_LOGIN_PHONES: z.string().optional(),
-  REVIEW_LOGIN_CODE: z.string().optional(),
 });
 
-export interface OtpPolicy {
-  /** How long a code stays valid. */
-  ttlMs: number;
-  /** Wrong tries allowed per code. */
-  maxAttempts: number;
-  /** Minimum gap between two codes for the same phone. */
-  resendCooldownMs: number;
-  /** Codes allowed per phone within sendWindowMs. */
-  maxSendsPerWindow: number;
-  sendWindowMs: number;
+export interface LoginPolicy {
+  /** Failed sign-ins allowed for one phone number within windowMs. */
+  maxFailuresPerPhone: number;
+  /** Failed sign-ins allowed from one IP address within windowMs (a whole centre may share one). */
+  maxFailuresPerIp: number;
+  windowMs: number;
 }
+
+export const DEFAULT_LOGIN_POLICY: LoginPolicy = {
+  maxFailuresPerPhone: 5,
+  maxFailuresPerIp: 50,
+  windowMs: 15 * 60_000,
+};
 
 export interface AppConfig {
   env: 'development' | 'test' | 'production';
@@ -69,7 +63,6 @@ export interface AppConfig {
   pushProvider: 'console' | 'expo';
   msg91: {
     authKey?: string;
-    otpTemplateId?: string;
     smsTemplateId?: string;
     whatsappNumber?: string;
   };
@@ -78,43 +71,8 @@ export interface AppConfig {
   publicApiUrl: string;
   razorpay: { keyId?: string; keySecret?: string; webhookSecret?: string };
   vdocipher: { apiSecret?: string };
-  otp: OtpPolicy;
-  /** Fixed sign-in code for store reviewers' demo numbers; empty when not set. */
-  reviewLogin?: ReviewLogin;
+  login: LoginPolicy;
 }
-
-export interface ReviewLogin {
-  phones: string[];
-  code: string;
-}
-
-function parseReviewLogin(phones?: string, code?: string): ReviewLogin | undefined {
-  const list = (phones ?? '')
-    .split(',')
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (!list.length && !code) return undefined;
-  if (!list.length || !code) {
-    throw new Error('Set both REVIEW_LOGIN_PHONES and REVIEW_LOGIN_CODE, or neither.');
-  }
-  if (!new RegExp(`^\\d{${OTP_LENGTH}}$`).test(code) || /^(\d)\1+$/.test(code)) {
-    throw new Error(`REVIEW_LOGIN_CODE must be ${OTP_LENGTH} digits and not all the same.`);
-  }
-  const normalized = list.map((p) => {
-    const n = normalizeIndianMobile(p);
-    if (!n) throw new Error(`REVIEW_LOGIN_PHONES has a number that is not a mobile: ${p}`);
-    return n;
-  });
-  return { phones: normalized, code };
-}
-
-export const DEFAULT_OTP_POLICY: OtpPolicy = {
-  ttlMs: 5 * 60_000,
-  maxAttempts: 5,
-  resendCooldownMs: 30_000,
-  maxSendsPerWindow: 5,
-  sendWindowMs: 60 * 60_000,
-};
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const parsed = envSchema.safeParse(env);
@@ -123,17 +81,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     throw new Error(`Invalid environment configuration:\n${problems.join('\n')}`);
   }
   const e = parsed.data;
-  if (e.NODE_ENV === 'production' && e.SMS_PROVIDER === 'console') {
-    throw new Error(
-      'SMS_PROVIDER=console prints OTPs to the log and is not allowed in production. Configure a real SMS provider.',
-    );
-  }
   const usesMsg91 = e.SMS_PROVIDER === 'msg91' || e.WHATSAPP_PROVIDER === 'msg91';
   if (usesMsg91 && !e.MSG91_AUTH_KEY) {
     throw new Error('MSG91_AUTH_KEY is required when SMS_PROVIDER or WHATSAPP_PROVIDER is msg91.');
   }
-  if (e.SMS_PROVIDER === 'msg91' && !e.MSG91_OTP_TEMPLATE_ID) {
-    throw new Error('MSG91_OTP_TEMPLATE_ID is required when SMS_PROVIDER is msg91.');
+  if (e.SMS_PROVIDER === 'msg91' && !e.MSG91_SMS_TEMPLATE_ID) {
+    throw new Error('MSG91_SMS_TEMPLATE_ID is required when SMS_PROVIDER is msg91.');
   }
   if (e.WHATSAPP_PROVIDER === 'msg91' && !e.MSG91_WHATSAPP_NUMBER) {
     throw new Error('MSG91_WHATSAPP_NUMBER is required when WHATSAPP_PROVIDER is msg91.');
@@ -156,7 +109,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     pushProvider: e.PUSH_PROVIDER,
     msg91: {
       authKey: e.MSG91_AUTH_KEY,
-      otpTemplateId: e.MSG91_OTP_TEMPLATE_ID,
       smsTemplateId: e.MSG91_SMS_TEMPLATE_ID,
       whatsappNumber: e.MSG91_WHATSAPP_NUMBER,
     },
@@ -169,7 +121,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       webhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
     },
     vdocipher: { apiSecret: e.VDOCIPHER_API_SECRET || undefined },
-    otp: DEFAULT_OTP_POLICY,
-    reviewLogin: parseReviewLogin(e.REVIEW_LOGIN_PHONES, e.REVIEW_LOGIN_CODE),
+    login: DEFAULT_LOGIN_POLICY,
   };
 }

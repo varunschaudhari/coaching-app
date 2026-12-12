@@ -27,6 +27,13 @@ export function useCan(permission: Permission): boolean {
   return !!data?.permissions.includes(permission);
 }
 
+/** Admitting a student makes their and their parents' logins, so it needs both permissions. */
+export function useCanAdmit(): boolean {
+  const { data } = useSession();
+  const has = (p: Permission) => !!data?.permissions.includes(p);
+  return has('admissions.manage') && has('users.manage');
+}
+
 export function useIsStaff(): boolean {
   const { data } = useSession();
   return !!data && isStaffRole(data.user.role);

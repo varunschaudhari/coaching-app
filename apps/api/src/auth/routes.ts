@@ -1,4 +1,4 @@
-import { requestOtpBodySchema, verifyOtpBodySchema } from '@coaching/types';
+import { changePasswordBodySchema, loginBodySchema } from '@coaching/types';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { AppConfig } from '../config';
 import { parseOrThrow } from '../errors';
@@ -16,15 +16,11 @@ export function registerAuthRoutes(app: FastifyInstance, auth: AuthService, conf
 
   const clearCookie = (reply: FastifyReply) => reply.clearCookie(SESSION_COOKIE, cookieOptions);
 
-  app.post('/auth/otp/request', async (request) => {
-    const { phone } = parseOrThrow(requestOtpBodySchema, request.body);
-    return auth.requestOtp(phone, request.ip ?? null);
-  });
-
-  app.post('/auth/otp/verify', async (request, reply) => {
-    const body = parseOrThrow(verifyOtpBodySchema, request.body);
-    const session = await auth.verifyOtp(body, {
+  app.post('/auth/login', async (request, reply) => {
+    const body = parseOrThrow(loginBodySchema, request.body);
+    const session = await auth.login(body, {
       userAgent: request.headers['user-agent'] ?? null,
+      ip: request.ip ?? null,
     });
     reply.setCookie(SESSION_COOKIE, session.token, {
       ...cookieOptions,
@@ -36,6 +32,11 @@ export function registerAuthRoutes(app: FastifyInstance, auth: AuthService, conf
   app.get('/auth/me', { preHandler: requireAuth }, async (request) => {
     const { user, permissions } = request.auth!;
     return { user: toPublicUser(user), permissions };
+  });
+
+  app.post('/auth/password', { preHandler: requireAuth }, async (request) => {
+    const body = parseOrThrow(changePasswordBodySchema, request.body);
+    return auth.changePassword(request.auth!, body);
   });
 
   app.post('/auth/logout', async (request, reply) => {

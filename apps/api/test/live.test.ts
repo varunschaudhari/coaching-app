@@ -12,7 +12,7 @@ import { detectProvider, liveLinkBodySchema } from '@coaching/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiTestContext, describeDb, type ApiTestContext } from './db';
 import { seedAcademics, type AcademicsSeed } from './fixtures';
-import { login, PHONES } from './helpers';
+import { PHONES } from './helpers';
 
 const consents = { whatsapp: true, photo: false, dataProcessing: true };
 const MIN = 60_000;
@@ -78,7 +78,7 @@ describeDb('live classes', () => {
       });
     physicsSlot = await slot(a.physics.id, '16:00', '17:00');
     await slot(a.chemistry.id, '17:30', '18:30');
-    const kabir = await t.ok<{ id: number }>('frontDesk', 'POST', '/admissions', {
+    const kabir = await t.ok<{ id: number }>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Kabir Rao', phone: PHONES.student },
       guardians: [{ name: 'Sunita Rao', phone: PHONES.parent, relation: 'mother' }],
       batchIds: [a.batch.id],
@@ -86,14 +86,14 @@ describeDb('live classes', () => {
       consents,
     });
     kabirId = kabir.id;
-    await t.ok('frontDesk', 'POST', '/admissions', {
+    await t.ok('superAdmin', 'POST', '/admissions', {
       student: { name: 'Aarav Shah' },
       guardians: [{ name: 'Nikhil Shah', phone: '9811111111', relation: 'father' }],
       batchIds: [a.batch.id],
       joinedOn: '2026-12-01',
       consents,
     });
-    aaravParent = await login(t as never, '+919811111111');
+    aaravParent = await t.loginAs('+919811111111');
     await t.ok(
       'owner',
       'GET',

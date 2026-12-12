@@ -5,6 +5,7 @@ import {
   type Batch,
   type EnquiryDetail,
   type GuardianRelation,
+  type NewLogin,
   type Student,
 } from '@coaching/types';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +39,7 @@ import {
   Toggle,
   cn,
 } from '../components/ui';
+import { NewLoginsDialog } from '../components/NewLogins';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { formatDate, todayIst } from '../lib/format';
@@ -76,6 +78,9 @@ const STEPS: Array<{ title: string; icon: LucideIcon }> = [
 ];
 
 /** Waits for the enquiry (when admitting from one) so the wizard starts prefilled. */
+/** The admission response also carries the logins it made, with one-time passwords. */
+type AdmittedStudent = Student & { logins: NewLogin[] };
+
 export function AdmissionPage() {
   const [params] = useSearchParams();
   const enquiryId = Number(params.get('enquiry')) || null;
@@ -165,11 +170,13 @@ function AdmissionWizard({
   const [allowOver, setAllowOver] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
+  const [admitted, setAdmitted] = useState<AdmittedStudent | null>(null);
   const admit = useSave({
-    fn: (body: AdmissionBody) => api.post<Student>('/admissions', body),
-    success: (s: Student) => `${s.name} admitted as ${s.admissionNo}`,
-    invalidate: [['students'], ['enquiries'], ['batches']],
-    onDone: (s) => navigate(`/students/${s.id}?welcome=1`),
+    fn: (body: AdmissionBody) => api.post<AdmittedStudent>('/admissions', body),
+    success: (s: AdmittedStudent) => `${s.name} admitted as ${s.admissionNo}`,
+    invalidate: [['students'], ['enquiries'], ['batches'], ['users']],
+    // New student and parent accounts come with one-time passwords to hand over first.
+    onDone: (s) => (s.logins.length ? setAdmitted(s) : navigate(`/students/${s.id}?welcome=1`)),
   });
 
   function validate(i: number): string | null {
@@ -223,6 +230,13 @@ function AdmissionWizard({
 
   return (
     <>
+      {admitted ? (
+        <NewLoginsDialog
+          title={`${admitted.name} is admitted`}
+          logins={admitted.logins}
+          onClose={() => navigate(`/students/${admitted.id}?welcome=1`)}
+        />
+      ) : null}
       <PageHeader
         eyebrow="Front desk"
         title="New admission"

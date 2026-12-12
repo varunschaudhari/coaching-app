@@ -46,7 +46,7 @@ describeDb('QR attendance', () => {
     a = await seedAcademics(t);
     aaravToken = (await t.newUser('Aarav Shah', '+919811111111', 'student')).token;
     const admit = (name: string, phone: string | undefined, guardianPhone: string) =>
-      t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: phone ? { name, phone } : { name },
         guardians: [{ name: `${name} parent`, phone: guardianPhone, relation: 'mother' }],
         batchIds: [a.batch.id],

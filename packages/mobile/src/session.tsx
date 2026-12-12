@@ -24,8 +24,10 @@ interface Session {
   status: 'loading' | 'signedOut' | 'signedIn';
   user: PublicUser | null;
   permissions: MeResponse['permissions'];
-  /** Called after the OTP is verified with the new token. */
+  /** Called after a successful mobile-and-password sign-in, with the new token. */
   signIn: (token: string) => Promise<void>;
+  /** Called after the user picks their own password in place of a one-time one. */
+  passwordChanged: (me: MeResponse) => void;
   signOut: () => Promise<void>;
   /** Set when someone signs in to the wrong app, for example a parent in the student app. */
   wrongApp: string | null;
@@ -85,6 +87,8 @@ export function SessionProvider({ role, children }: { role: AppRole; children: R
     [load],
   );
 
+  const passwordChanged = useCallback((next: MeResponse) => setMe(next), []);
+
   const signOut = useCallback(async () => {
     await unregisterPush(api).catch(() => undefined);
     await api.auth.logout().catch(() => undefined);
@@ -100,10 +104,11 @@ export function SessionProvider({ role, children }: { role: AppRole; children: R
       user: me?.user ?? null,
       permissions: me?.permissions ?? [],
       signIn,
+      passwordChanged,
       signOut,
       wrongApp,
     }),
-    [status, me, signIn, signOut, wrongApp],
+    [status, me, signIn, passwordChanged, signOut, wrongApp],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

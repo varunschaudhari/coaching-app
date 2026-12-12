@@ -20,7 +20,7 @@ import { FeesScreen } from './screens/Fees';
 import { FamilyHomeScreen } from './screens/Home';
 import { MyHomeworkScreen, TeacherHomeworkScreen } from './screens/Homework';
 import { LibraryScreen } from './screens/Library';
-import { LoginScreen } from './screens/Login';
+import { ChangePasswordScreen, LoginScreen } from './screens/Login';
 import { LeaderboardScreen } from './screens/Leaderboard';
 import { ScanQrScreen } from './screens/Qr';
 import { ParentMeetingsScreen, TeacherMeetingsScreen } from './screens/Meetings';
@@ -295,7 +295,7 @@ function SignedIn({ role }: { role: AppRole }) {
 }
 
 function Root({ role }: { role: AppRole }) {
-  const { status } = useSession();
+  const { status, user } = useSession();
   if (status === 'loading') {
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: ink[50] }}>
@@ -304,6 +304,7 @@ function Root({ role }: { role: AppRole }) {
     );
   }
   if (status === 'signedOut') return <LoginScreen role={role} />;
+  if (user?.mustChangePassword) return <ChangePasswordScreen />;
   return role === 'teacher' ? (
     <SignedIn role={role} />
   ) : (

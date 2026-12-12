@@ -48,7 +48,7 @@ describeDb('multi-centre: staff tied to centres, scoped lists and the comparison
       capacity: 40,
       teachers: [],
     });
-    kabir = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    kabir = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Kabir Rao', phone: PHONES.student },
       guardians: [{ name: 'Sunita Rao', phone: PHONES.parent, relation: 'mother' }],
       batchIds: [a.batch.id],
@@ -56,7 +56,7 @@ describeDb('multi-centre: staff tied to centres, scoped lists and the comparison
       consents,
     });
     // No centre on the record: Aarav counts at North through his batch.
-    aarav = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    aarav = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Aarav Shah' },
       guardians: [{ name: 'Nikhil Shah', phone: '9811111111', relation: 'father' }],
       batchIds: [northBatch.id],
@@ -64,7 +64,7 @@ describeDb('multi-centre: staff tied to centres, scoped lists and the comparison
       consents,
     });
     // North on the record and no batch yet.
-    meera = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    meera = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Meera Iyer', centreId: north.id },
       guardians: [{ name: 'Lata Iyer', phone: '9822222222', relation: 'mother' }],
       batchIds: [],
@@ -129,20 +129,26 @@ describeDb('multi-centre: staff tied to centres, scoped lists and the comparison
   });
 
   describe('tying staff to centres', () => {
-    it('is for the owner, and only for front desk and teacher accounts', async () => {
+    it('is for the super admin, and only for front desk and teacher accounts', async () => {
       const url = `/users/${t.users.frontDesk.id}/centres`;
       expect((await t.call('frontDesk', 'PUT', url, { centreIds: [north.id] })).status).toBe(403);
       expect(
         (
-          await t.call('owner', 'PUT', `/users/${t.users.parent.id}/centres`, {
+          await t.call('superAdmin', 'PUT', `/users/${t.users.parent.id}/centres`, {
             centreIds: [north.id],
           })
         ).status,
       ).toBe(400);
-      expect((await t.call('owner', 'PUT', url, { centreIds: [99_999] })).status).toBe(400);
-      const saved = await t.ok<StaffCentres>('owner', 'PUT', url, { centreIds: [north.id] }, 200);
+      expect((await t.call('superAdmin', 'PUT', url, { centreIds: [99_999] })).status).toBe(400);
+      const saved = await t.ok<StaffCentres>(
+        'superAdmin',
+        'PUT',
+        url,
+        { centreIds: [north.id] },
+        200,
+      );
       expect(saved.centreIds).toEqual([north.id]);
-      expect(await t.ok<StaffCentres>('owner', 'GET', url)).toEqual(saved);
+      expect(await t.ok<StaffCentres>('superAdmin', 'GET', url)).toEqual(saved);
     });
 
     it("shows the desk only North's students, batches, dues and enquiries", async () => {
@@ -213,7 +219,13 @@ describeDb('multi-centre: staff tied to centres, scoped lists and the comparison
     });
 
     it('lets the owner untie the desk again', async () => {
-      await t.ok('owner', 'PUT', `/users/${t.users.frontDesk.id}/centres`, { centreIds: [] }, 200);
+      await t.ok(
+        'superAdmin',
+        'PUT',
+        `/users/${t.users.frontDesk.id}/centres`,
+        { centreIds: [] },
+        200,
+      );
       const all = await t.ok<Page<StudentListItem>>('frontDesk', 'GET', '/students');
       expect(all.total).toBe(3);
     });
