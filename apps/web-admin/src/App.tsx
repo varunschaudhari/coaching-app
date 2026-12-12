@@ -1,11 +1,27 @@
+import type { Permission } from '@coaching/types';
+import type { ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { RequireAuth } from './components/RequireAuth';
+import { useBranding } from './lib/branding';
+import { AuditPage } from './pages/AuditPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MessagesPage } from './pages/MessagesPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { UsersPage } from './pages/UsersPage';
 
+/** Pages behind the sign-in. Each feature module adds its routes here. */
+export const ROUTES: Array<{ path: string; element: ReactElement; permission?: Permission }> = [
+  { path: 'users', element: <UsersPage />, permission: 'users.read' },
+  { path: 'settings', element: <SettingsPage />, permission: 'settings.manage' },
+  { path: 'audit', element: <AuditPage />, permission: 'audit.read' },
+  { path: 'messages', element: <MessagesPage />, permission: 'notices.send' },
+];
+
 export function App() {
+  // Applies the brand colours as soon as the public settings load.
+  useBranding();
   return (
     <BrowserRouter>
       <Routes>
@@ -18,14 +34,13 @@ export function App() {
           }
         >
           <Route index element={<DashboardPage />} />
-          <Route
-            path="users"
-            element={
-              <RequireAuth permission="users.read">
-                <UsersPage />
-              </RequireAuth>
-            }
-          />
+          {ROUTES.map((r) => (
+            <Route
+              key={r.path}
+              path={r.path}
+              element={<RequireAuth permission={r.permission}>{r.element}</RequireAuth>}
+            />
+          ))}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

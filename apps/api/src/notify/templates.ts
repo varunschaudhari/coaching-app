@@ -1,0 +1,133 @@
+/**
+ * Message templates. Each one has a push title, a plain-text body (used for SMS and as the
+ * WhatsApp fallback) and the name of the WhatsApp template that has to be approved in the
+ * provider's panel with the same parameters in the same order.
+ */
+export interface TemplateDef {
+  title: string;
+  /** Parameter names, in the order the WhatsApp template expects them. */
+  params: readonly string[];
+  text: string;
+  whatsapp: string;
+}
+
+export const TEMPLATES = {
+  'fee.reminder': {
+    title: 'Fee reminder',
+    params: ['student', 'amount', 'dueDate', 'institute'],
+    text: 'Dear parent, the fee of {amount} for {student} is due on {dueDate}. You can pay in the app or at the front desk. - {institute}',
+    whatsapp: 'fee_reminder',
+  },
+  'fee.overdue': {
+    title: 'Fee overdue',
+    params: ['student', 'amount', 'dueDate', 'institute'],
+    text: 'Dear parent, the fee of {amount} for {student} was due on {dueDate} and is still pending. Please pay in the app or at the front desk. - {institute}',
+    whatsapp: 'fee_overdue',
+  },
+  'fee.paid': {
+    title: 'Payment received',
+    params: ['student', 'amount', 'receiptNo', 'institute'],
+    text: 'Thank you. We received {amount} for {student}. Receipt {receiptNo} is in the app. - {institute}',
+    whatsapp: 'fee_paid',
+  },
+  'attendance.absent': {
+    title: 'Absent today',
+    params: ['student', 'subject', 'date', 'institute'],
+    text: '{student} was absent for {subject} on {date}. Please contact the institute if this is unexpected. - {institute}',
+    whatsapp: 'attendance_absent',
+  },
+  'class.cancelled': {
+    title: 'Class cancelled',
+    params: ['batch', 'subject', 'date', 'time'],
+    text: 'The {subject} class for {batch} on {date} at {time} is cancelled.',
+    whatsapp: 'class_cancelled',
+  },
+  'notice.general': {
+    title: '{title}',
+    params: ['title', 'body', 'institute'],
+    text: '{title}: {body} - {institute}',
+    whatsapp: 'general_notice',
+  },
+  'test.published': {
+    title: 'Result published',
+    params: ['student', 'test', 'score', 'rank'],
+    text: 'Result for {test}: {student} scored {score} (rank {rank}). See the full report in the app.',
+    whatsapp: 'test_result',
+  },
+  'test.scheduled': {
+    title: 'Upcoming test',
+    params: ['test', 'date', 'time'],
+    text: '{test} is on {date} at {time}. All the best!',
+    whatsapp: 'test_scheduled',
+  },
+  'homework.assigned': {
+    title: 'New homework',
+    params: ['subject', 'title', 'dueDate'],
+    text: 'New {subject} homework: {title}. Submit by {dueDate}.',
+    whatsapp: 'homework_assigned',
+  },
+  'homework.checked': {
+    title: 'Homework checked',
+    params: ['title', 'grade'],
+    text: 'Your homework "{title}" has been checked: {grade}.',
+    whatsapp: 'homework_checked',
+  },
+  'admission.welcome': {
+    title: 'Welcome!',
+    params: ['student', 'batch', 'institute'],
+    text: 'Welcome to {institute}! {student} is enrolled in {batch}. Download the app and sign in with this mobile number.',
+    whatsapp: 'admission_welcome',
+  },
+  'demo.booked': {
+    title: 'Demo lecture booked',
+    params: ['name', 'date', 'time', 'institute'],
+    text: 'Hi {name}, your demo lecture is booked for {date} at {time}. See you there! - {institute}',
+    whatsapp: 'demo_booked',
+  },
+  'followup.due': {
+    title: 'Follow-ups due',
+    params: ['count'],
+    text: 'You have {count} enquiry follow-ups due today.',
+    whatsapp: 'staff_followups',
+  },
+  'live.starting': {
+    title: 'Live class starting',
+    params: ['subject', 'time'],
+    text: 'Your {subject} live class starts at {time}. Join from the app.',
+    whatsapp: 'live_starting',
+  },
+  'doubt.answered': {
+    title: 'Doubt answered',
+    params: ['chapter'],
+    text: 'A teacher answered your doubt in {chapter}. Open the app to see it.',
+    whatsapp: 'doubt_answered',
+  },
+  'ptm.booked': {
+    title: 'Meeting booked',
+    params: ['teacher', 'date', 'time'],
+    text: 'Your meeting with {teacher} is booked for {date} at {time}.',
+    whatsapp: 'ptm_booked',
+  },
+  'payslip.ready': {
+    title: 'Payslip ready',
+    params: ['month', 'amount'],
+    text: 'Your payslip for {month} is ready. Net pay {amount}.',
+    whatsapp: 'payslip_ready',
+  },
+} as const satisfies Record<string, TemplateDef>;
+
+export type TemplateKey = keyof typeof TEMPLATES;
+
+export function render(text: string, params: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => params[k] ?? m);
+}
+
+export function renderTemplate(key: TemplateKey, params: Record<string, string>) {
+  const t: TemplateDef = TEMPLATES[key];
+  return {
+    title: render(t.title, params),
+    text: render(t.text, params),
+    whatsapp: t.whatsapp,
+    whatsappParams: t.params.map((p) => params[p] ?? ''),
+  };
+}

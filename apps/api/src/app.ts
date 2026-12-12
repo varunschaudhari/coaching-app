@@ -8,16 +8,29 @@ import { AuthService } from './auth/service';
 import type { AppConfig } from './config';
 import { AppError } from './errors';
 import type { Repositories } from './repositories/types';
-import { createSmsProvider, type SmsProvider } from './sms';
+import { createServices, type Services } from './core/services';
+import type { Database } from './db/client';
+import { registerModuleJobs, registerModuleRoutes } from './modules';
+import { createProviders, type NotificationProviders, type SmsProvider } from './notify';
 import { registerUserRoutes } from './users/routes';
 
 export interface AppDeps {
   config: AppConfig;
   repos: Repositories;
-  /** Defaults to the provider named by config.smsProvider. */
+  /** Feature modules need the database; the auth-only tests leave it out. */
+  db?: Database;
+  /** Defaults to the providers named in the config (console stubs in development). */
+  providers?: NotificationProviders;
+  /** Overrides providers.sms for OTPs. */
   sms?: SmsProvider;
   now?: () => Date;
   logger?: FastifyServerOptions['logger'];
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    services: Services | null;
+  }
 }
 
 export async function buildApp(deps: AppDeps) {
@@ -31,7 +44,8 @@ export async function buildApp(deps: AppDeps) {
     bodyLimit: 1024 * 1024,
   });
 
-  const sms = deps.sms ?? createSmsProvider(config, app.log);
+  const providers = deps.providers ?? createProviders(config, app.log);
+  const sms = deps.sms ?? providers.sms;
   const permissions = new PermissionService(repos.permissions, now);
   const auth = new AuthService({
     repos,
@@ -83,7 +97,14 @@ export async function buildApp(deps: AppDeps) {
 
   app.get('/health', async () => ({ status: 'ok' }));
   registerAuthRoutes(app, auth, config);
-  registerUserRoutes(app, repos);
+  let services: Services | null = null;
+  if (deps.db) {
+    services = createServices({ db: deps.db, config, providers, now, log: app.log });
+    registerModuleJobs(services);
+  }
+  registerUserRoutes(app, repos, services);
+  if (services) registerModuleRoutes(app, services);
 
+  app.decorate('services', services);
   return app;
 }

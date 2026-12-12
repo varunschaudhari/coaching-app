@@ -13,7 +13,23 @@ const envSchema = z.object({
     .optional()
     .transform((v) => (v ? v : undefined)),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
-  SMS_PROVIDER: z.enum(['console']).default('console'),
+  SMS_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+  WHATSAPP_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+  PUSH_PROVIDER: z.enum(['console', 'expo']).default('console'),
+  MSG91_AUTH_KEY: z.string().optional(),
+  /** DLT-approved flow (template) ids from the MSG91 panel. */
+  MSG91_OTP_TEMPLATE_ID: z.string().optional(),
+  MSG91_SMS_TEMPLATE_ID: z.string().optional(),
+  /** The WhatsApp Business number connected in MSG91, digits only with country code. */
+  MSG91_WHATSAPP_NUMBER: z.string().optional(),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** Where uploaded files are kept; must be outside public_html on cPanel. */
+  UPLOAD_DIR: z.string().default('./uploads'),
+  /** Public address of this API, used in signed file links and payment callbacks. */
+  PUBLIC_API_URL: z.string().default('http://localhost:3000'),
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export interface OtpPolicy {
@@ -39,7 +55,19 @@ export interface AppConfig {
   corsOrigins: string[];
   cookieDomain?: string;
   sessionTtlMs: number;
-  smsProvider: 'console';
+  smsProvider: 'console' | 'msg91';
+  whatsappProvider: 'console' | 'msg91';
+  pushProvider: 'console' | 'expo';
+  msg91: {
+    authKey?: string;
+    otpTemplateId?: string;
+    smsTemplateId?: string;
+    whatsappNumber?: string;
+  };
+  expoAccessToken?: string;
+  uploadDir: string;
+  publicApiUrl: string;
+  razorpay: { keyId?: string; keySecret?: string; webhookSecret?: string };
   otp: OtpPolicy;
 }
 
@@ -63,6 +91,16 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       'SMS_PROVIDER=console prints OTPs to the log and is not allowed in production. Configure a real SMS provider.',
     );
   }
+  const usesMsg91 = e.SMS_PROVIDER === 'msg91' || e.WHATSAPP_PROVIDER === 'msg91';
+  if (usesMsg91 && !e.MSG91_AUTH_KEY) {
+    throw new Error('MSG91_AUTH_KEY is required when SMS_PROVIDER or WHATSAPP_PROVIDER is msg91.');
+  }
+  if (e.SMS_PROVIDER === 'msg91' && !e.MSG91_OTP_TEMPLATE_ID) {
+    throw new Error('MSG91_OTP_TEMPLATE_ID is required when SMS_PROVIDER is msg91.');
+  }
+  if (e.WHATSAPP_PROVIDER === 'msg91' && !e.MSG91_WHATSAPP_NUMBER) {
+    throw new Error('MSG91_WHATSAPP_NUMBER is required when WHATSAPP_PROVIDER is msg91.');
+  }
   return {
     env: e.NODE_ENV,
     isProduction: e.NODE_ENV === 'production',
@@ -77,6 +115,22 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     cookieDomain: e.COOKIE_DOMAIN,
     sessionTtlMs: e.SESSION_TTL_DAYS * 24 * 60 * 60_000,
     smsProvider: e.SMS_PROVIDER,
+    whatsappProvider: e.WHATSAPP_PROVIDER,
+    pushProvider: e.PUSH_PROVIDER,
+    msg91: {
+      authKey: e.MSG91_AUTH_KEY,
+      otpTemplateId: e.MSG91_OTP_TEMPLATE_ID,
+      smsTemplateId: e.MSG91_SMS_TEMPLATE_ID,
+      whatsappNumber: e.MSG91_WHATSAPP_NUMBER,
+    },
+    expoAccessToken: e.EXPO_ACCESS_TOKEN,
+    uploadDir: e.UPLOAD_DIR,
+    publicApiUrl: e.PUBLIC_API_URL.replace(/\/+$/, ''),
+    razorpay: {
+      keyId: e.RAZORPAY_KEY_ID,
+      keySecret: e.RAZORPAY_KEY_SECRET,
+      webhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
+    },
     otp: DEFAULT_OTP_POLICY,
   };
 }

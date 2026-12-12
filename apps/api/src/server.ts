@@ -9,7 +9,7 @@ async function main() {
 
   const config = loadConfig(process.env);
   const { db, pool } = createDb(config.databaseUrl);
-  const app = await buildApp({ config, repos: createDrizzleRepositories(db) });
+  const app = await buildApp({ config, db, repos: createDrizzleRepositories(db) });
 
   const shutdown = async (signal: string) => {
     app.log.info(`${signal} received, shutting down`);

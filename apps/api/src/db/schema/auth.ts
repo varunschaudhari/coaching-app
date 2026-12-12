@@ -1,5 +1,4 @@
 import {
-  bigint,
   boolean,
   char,
   datetime,
@@ -10,16 +9,9 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
+import { createdAt, id, ref } from './columns';
 
-// All timestamps are stored in UTC (the pool sets timezone: 'Z').
-const createdAt = () =>
-  datetime('created_at', { mode: 'date', fsp: 3 })
-    .notNull()
-    .$defaultFn(() => new Date());
-
-// Plain BIGINT UNSIGNED AUTO_INCREMENT; drizzle's serial() emits SQL that MariaDB rejects.
-const id = () => bigint('id', { mode: 'number', unsigned: true }).autoincrement().primaryKey();
-const userId = () => bigint('user_id', { mode: 'number', unsigned: true });
+const userId = () => ref('user_id');
 
 export const users = mysqlTable(
   'users',

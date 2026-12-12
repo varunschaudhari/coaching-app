@@ -1,9 +1,18 @@
 import type { Permission } from '@coaching/types';
+import { ShieldAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { errorMessage } from '../lib/errors';
 import { useSession } from '../lib/session';
-import { ErrorText } from './ui';
+import { Alert, EmptyState, Spinner } from './ui';
+
+export function FullPageSpinner() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center text-brand-600">
+      <Spinner className="size-7" />
+    </div>
+  );
+}
 
 export function RequireAuth({
   children,
@@ -15,17 +24,23 @@ export function RequireAuth({
   const session = useSession();
   const location = useLocation();
 
-  if (session.isPending) return <p className="p-8 text-sm text-slate-500">Loading…</p>;
+  if (session.isPending) return <FullPageSpinner />;
   if (session.isError) {
     return (
-      <div className="p-8">
-        <ErrorText>{errorMessage(session.error)}</ErrorText>
+      <div className="mx-auto max-w-md p-8">
+        <Alert title="Could not load your account">{errorMessage(session.error)}</Alert>
       </div>
     );
   }
   if (!session.data) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (permission && !session.data.permissions.includes(permission)) {
-    return <p className="text-sm text-slate-600">You do not have access to this page.</p>;
+    return (
+      <EmptyState
+        icon={ShieldAlert}
+        title="No access"
+        description="Your role does not include this page. Ask the owner if you need it."
+      />
+    );
   }
   return <>{children}</>;
 }

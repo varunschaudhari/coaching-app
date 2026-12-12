@@ -9,7 +9,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { OtpPolicy } from '../config';
 import { AppError } from '../errors';
 import type { Repositories, UserRecord } from '../repositories/types';
-import type { SmsProvider } from '../sms/provider';
+import type { SmsProvider } from '../notify/providers';
 import {
   generateOtp,
   generateSessionToken,

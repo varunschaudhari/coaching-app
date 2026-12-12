@@ -91,7 +91,9 @@ computer's LAN address, and run `pnpm --filter @coaching/student-app start`.
 ### Everyday commands
 
 ```bash
-pnpm test          # all tests (the API auth tests use in-memory repositories, no database needed)
+pnpm test          # all tests; API database tests run when TEST_DATABASE_URL is set:
+# TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/coaching_test pnpm test
+# (the user needs rights to create databases named coaching_test*; CI uses a MariaDB service)
 pnpm lint          # ESLint
 pnpm typecheck     # TypeScript in every package
 pnpm format        # Prettier
@@ -140,8 +142,8 @@ it. Build the connection string as `mysql://CPANELUSER_dbuser:PASSWORD@localhost
    - Application startup file: `app.js`
 3. Add the environment variables from `apps/api/.env.example`: `NODE_ENV=production`,
    `DATABASE_URL`, `AUTH_SECRET`, `CORS_ORIGINS=https://example.com`, `COOKIE_DOMAIN=example.com`,
-   and the SMS settings. _(A production SMS provider is the next piece of work; until it exists the
-   API refuses to start with `NODE_ENV=production`.)_
+   and the MSG91 settings (`SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`; the API
+   refuses to start in production with the console SMS stub).
 4. Upload the contents of `deploy/api/` into `~/coaching-api/` (File Manager, or
    `rsync -av deploy/api/ user@host:coaching-api/`).
 5. Open SSH or cPanel _Terminal_ and run the migrations and seed once, inside the app's
@@ -154,6 +156,15 @@ it. Build the connection string as `mysql://CPANELUSER_dbuser:PASSWORD@localhost
    ```
 
 6. Click _Restart_ on the app, then check `https://api.example.com/health`.
+7. cPanel → _Cron Jobs_: add a job every 2 minutes (`*/2 * * * *`) that runs the background work
+   (reminders, absent alerts, WhatsApp and SMS, result processing):
+
+   ```bash
+   cd ~/coaching-api && ~/nodevenv/coaching-api/22/bin/node dist/cron.cjs >> ~/coaching-api/cron.log 2>&1
+   ```
+
+   Each run handles at most 200 jobs and exits; a run that starts while another is still working
+   exits straight away. Settings → System in the web admin shows whether the cron is running.
 
 Every later deploy: upload `deploy/api/` again, run `node dist/migrate.cjs`, and restart.
 
@@ -177,14 +188,33 @@ Defaults (edit `DEFAULT_ROLE_PERMISSIONS`, then run the seed, which only adds mi
 Rows can also be changed directly in the `role_permissions` table; the API picks changes up within
 a minute.
 
-## Next steps
+## Progress
 
-1. A real SMS provider (for example MSG91) behind `SmsProvider`. Start the DLT registration of the
-   sender ID and OTP template early, since approval takes days.
-2. Sign-in screens in the three Expo apps using `@coaching/api-client` and `expo-secure-store`.
-3. The cron job runner (MySQL `jobs` table worked by a cPanel cron) and the audit log.
-4. MVP modules from the plan: enquiries, admissions, batches and timetable, fees, attendance,
-   question bank and tests, homework, syllabus progress, notices.
+Each module is its own pull request, stacked on the one before. None are merged; review and
+merge them in order.
 
-Open question that affects login: the plan asks whether parents and students have separate logins
-or one family login. Right now each phone number belongs to exactly one account.
+| PR  | Module                                                                                                                                                             | State            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| #1  | Monorepo, phone OTP login, roles, CI, cPanel deploy                                                                                                                | Ready for review |
+| #2  | Foundations: settings, audit log, cron job runner, MSG91 / WhatsApp / Expo push behind interfaces, brand theme, Hindi and Marathi language packs, new admin design | Ready for review |
+
+Defaults in use until the client decides otherwise: a neutral brand (change it in Settings →
+Branding), fees quoted excluding GST with 18% added on top, Razorpay in test mode, console stubs
+for SMS, WhatsApp and push, and separate parent and student logins with parents linked to their
+children.
+
+## Needs your accounts or money
+
+Nothing here is paid for or signed up yet. The code works with stubs until these exist.
+
+- **MSG91** (or another SMS provider): account, DLT registration of the sender ID and the OTP and
+  notice templates. DLT approval takes days, so start early. Then set `SMS_PROVIDER=msg91`.
+- **WhatsApp Business** through MSG91: a number, Meta business verification, and approval of the
+  templates listed in `apps/api/src/notify/templates.ts` (same names and parameter order).
+- **Razorpay**: business account and KYC; live keys go in `RAZORPAY_KEY_ID`,
+  `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
+- **Google Play** developer account (one-time fee) for the three Android apps, and an Expo account
+  for EAS builds. Apple developer account only if iOS is wanted.
+- **Domain and Cloudflare**: the admin and `api.` subdomain on the client's cPanel plan, with
+  Cloudflare's free plan in front.
+- **Sentry and an uptime check** (free tiers) once the app is live.
