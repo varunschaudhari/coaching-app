@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   'audit.read',
   'settings.manage',
   'payroll.manage', // teacher pay rules, advances and monthly payslips
+  'ptm.manage', // set up parent-teacher meeting days and manage their slots
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -42,6 +43,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'attendance.mark',
     'fees.collect',
     'notices.send',
+    'ptm.manage',
   ],
   teacher: [
     'timetable.read',
