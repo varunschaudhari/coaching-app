@@ -29,6 +29,7 @@ import { Badge, Card, IconTile, ListItem, Row, Screen, Section, Skeleton, T } fr
 import { AttendanceSummary } from './Attendance';
 import { HomeworkDetailScreen } from './Homework';
 import { NoticeCard, NoticeScreen, useNotices } from './Notices';
+import { LiveJoinButton } from './Live';
 import { ResultScreen } from './Tests';
 
 /** The first screen for students and parents: what matters today for the child picked. */
@@ -129,8 +130,11 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
             {next.session.subjectName}
           </T>
           <T v="small">
-            {[next.session.teacherName, next.session.roomName].filter(Boolean).join(' · ')}
+            {[next.session.teacherName, next.session.live ? 'Online' : next.session.roomName]
+              .filter(Boolean)
+              .join(' · ')}
           </T>
+          <LiveJoinButton session={next.session} />
         </Card>
       ) : (
         <Card onPress={() => goTo('timetable')}>

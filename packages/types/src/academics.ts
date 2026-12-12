@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dateSchema, idSchema, optionalText, timeSchema, trimmed } from './common';
+import type { LiveInfo } from './live';
 
 const hexColor = z
   .string()
@@ -253,6 +254,8 @@ export interface ClassSession {
   topicName: string | null;
   notes: string | null;
   cancelReason: string | null;
+  /** Set when the class is held online (Zoom, Meet, YouTube Live). */
+  live: LiveInfo | null;
 }
 
 export const sessionQuerySchema = z

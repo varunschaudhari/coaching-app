@@ -5,6 +5,7 @@ import {
   BookOpenCheck,
   CalendarCheck,
   ListChecks,
+  Video,
   FolderOpen,
   MessageCircleQuestion,
   Megaphone,
@@ -78,6 +79,7 @@ export const NAV: NavGroup[] = [
         icon: CalendarCheck,
         permission: 'attendance.mark',
       },
+      { to: '/live', label: 'nav.liveClasses', icon: Video, permission: 'attendance.mark' },
       { to: '/tests', label: 'nav.tests', icon: ClipboardList, permission: 'tests.manage' },
       { to: '/questions', label: 'nav.questions', icon: Library, permission: 'tests.manage' },
       {

@@ -16,3 +16,4 @@ export * from './notices';
 export * from './dashboard';
 export * from './library';
 export * from './doubts';
+export * from './live';

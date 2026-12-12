@@ -30,6 +30,7 @@ import {
   T,
 } from '../ui';
 import { CheckHomeworkScreen } from './Homework';
+import { LiveJoinButton } from './Live';
 import { SyllabusScreen } from './Syllabus';
 import { SessionCard } from './Timetable';
 
@@ -120,8 +121,11 @@ export function TodayScreen() {
             {next.session.subjectName}
           </T>
           <T v="small">
-            {[next.session.batchName, next.session.roomName].filter(Boolean).join(' · ')}
+            {[next.session.batchName, next.session.live ? 'Online' : next.session.roomName]
+              .filter(Boolean)
+              .join(' · ')}
           </T>
+          <LiveJoinButton session={next.session} />
           <Button
             label="Take attendance"
             icon="checkbox-outline"

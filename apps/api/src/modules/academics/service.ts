@@ -37,6 +37,7 @@ import {
   classSessions,
   courses,
   courseSubjects,
+  liveLinks,
   rooms,
   subjects,
   timetableSlots,
@@ -58,6 +59,8 @@ export const MAX_RANGE_DAYS = 93;
 export type BatchAudience = (batchId: number) => Promise<number[]>;
 
 const teacherUser = alias(users, 'teacher_user');
+const classLive = alias(liveLinks, 'class_live');
+const slotLive = alias(liveLinks, 'slot_live');
 
 export class AcademicsService {
   /** Set by the admissions module once students and parents exist. */
@@ -516,6 +519,11 @@ export class AcademicsService {
         teacherName: teacherUser.name,
         roomName: rooms.name,
         topicName: topics.name,
+        classLive: {
+          provider: classLive.provider,
+          autoAttendance: classLive.autoAttendance,
+        },
+        slotLive: { provider: slotLive.provider, autoAttendance: slotLive.autoAttendance },
       })
       .from(classSessions)
       .innerJoin(batches, eq(batches.id, classSessions.batchId))
@@ -523,6 +531,8 @@ export class AcademicsService {
       .innerJoin(teacherUser, eq(teacherUser.id, classSessions.teacherId))
       .leftJoin(rooms, eq(rooms.id, classSessions.roomId))
       .leftJoin(topics, eq(topics.id, classSessions.topicId))
+      .leftJoin(classLive, eq(classLive.sessionId, classSessions.id))
+      .leftJoin(slotLive, eq(slotLive.slotId, classSessions.slotId))
       .where(where)
       .orderBy(asc(classSessions.date), asc(classSessions.startTime), asc(batches.name));
     return rows.map((r) => ({
@@ -545,6 +555,19 @@ export class AcademicsService {
       topicName: r.topicName,
       notes: r.c.notes,
       cancelReason: r.c.cancelReason,
+      live: r.classLive?.provider
+        ? {
+            provider: r.classLive.provider,
+            autoAttendance: r.classLive.autoAttendance ?? true,
+            scope: 'class' as const,
+          }
+        : r.slotLive?.provider
+          ? {
+              provider: r.slotLive.provider,
+              autoAttendance: r.slotLive.autoAttendance ?? true,
+              scope: 'weekly' as const,
+            }
+          : null,
     }));
   }
 

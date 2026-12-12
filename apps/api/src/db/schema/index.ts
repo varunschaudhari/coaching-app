@@ -7,3 +7,4 @@ export * from './attendance';
 export * from './exams';
 export * from './learning';
 export * from './library';
+export * from './live';

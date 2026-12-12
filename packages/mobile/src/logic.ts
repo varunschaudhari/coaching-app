@@ -121,6 +121,22 @@ export function nowHhmm(now = new Date()): string {
   }).format(now);
 }
 
+/** Where an online class stands for joining, from the app's clock (IST). */
+export function liveJoinState(
+  s: Pick<ClassSession, 'date' | 'startTime' | 'endTime' | 'status'>,
+  today: string,
+  now: string,
+  minutesBefore = 15,
+): { state: 'open' | 'soon' | 'over' | 'later'; opensAt: string } {
+  const [h, m] = s.startTime.split(':').map(Number) as [number, number];
+  const open = Math.max(0, h * 60 + m - minutesBefore);
+  const opensAt = `${String(Math.floor(open / 60)).padStart(2, '0')}:${String(open % 60).padStart(2, '0')}`;
+  if (s.status === 'cancelled' || s.date < today || (s.date === today && now >= s.endTime))
+    return { state: 'over', opensAt };
+  if (s.date > today) return { state: 'later', opensAt };
+  return { state: now >= opensAt ? 'open' : 'soon', opensAt };
+}
+
 /** Colour band for an attendance percentage against the institute's limit. */
 export function attendanceTone(
   counts: Pick<AttendanceCounts, 'percent'>,

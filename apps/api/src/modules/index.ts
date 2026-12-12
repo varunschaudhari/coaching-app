@@ -23,6 +23,8 @@ import { SyllabusService } from './homework/syllabus';
 import { DoubtsService } from './library/doubts';
 import { registerLibraryRoutes } from './library/routes';
 import { LibraryService } from './library/service';
+import { registerLiveRoutes } from './live/routes';
+import { LiveService } from './live/service';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
@@ -38,6 +40,7 @@ export interface Modules {
   notices: NoticesService;
   library: LibraryService;
   doubts: DoubtsService;
+  live: LiveService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -62,6 +65,7 @@ export function modulesFor(s: Services): Modules {
     const notices = new NoticesService(s, files);
     const library = new LibraryService(s, admissions, attendance, files);
     const doubts = new DoubtsService(s, admissions, attendance, files);
+    const live = new LiveService(s, academics, admissions, attendance, library);
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -76,6 +80,7 @@ export function modulesFor(s: Services): Modules {
       notices,
       library,
       doubts,
+      live,
       dashboard,
       reports,
     };
@@ -99,6 +104,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerFilesRoutes(app, m.files);
   registerHomeworkRoutes(app, s, m.homework, m.syllabus, m.notices, m.admissions);
   registerLibraryRoutes(app, s, m.library, m.doubts);
+  registerLiveRoutes(app, s, m.live);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
@@ -128,6 +134,13 @@ export function registerModuleJobs(s: Services) {
   });
   // Close online orders that were never paid.
   s.jobs.daily('fees.expire-orders', 2, () => m.fees.expireStaleOrders());
+  // Online classes: a push before each starts, and attendance from joins once it ends.
+  s.jobs.schedule('live.reminders', async () => {
+    await m.live.sendReminders();
+  });
+  s.jobs.schedule('live.attendance', async () => {
+    await m.live.autoMark();
+  });
   // Online tests: submit attempts whose time ran out, on every run.
   s.jobs.schedule('tests.close-attempts', async () => {
     await m.exams.closeExpiredAttempts();

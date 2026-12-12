@@ -67,6 +67,12 @@ export const attendanceSettingsSchema = z.object({
   editWindowDays: z.number().int().min(0).max(60).default(3),
   /** Evening nudge to teachers who have not marked today's classes. */
   unmarkedReminder: z.boolean().default(true),
+  /** Online classes: students can join this many minutes before the start. */
+  liveJoinMinutesBefore: z.number().int().min(0).max(60).default(15),
+  /** Online classes: joining more than this many minutes after the start counts as late. */
+  liveLateAfterMinutes: z.number().int().min(0).max(120).default(10),
+  /** Push a reminder to students this many minutes before an online class (0 to turn off). */
+  liveReminderMinutes: z.number().int().min(0).max(120).default(10),
 });
 
 export const notificationSettingsSchema = z.object({
