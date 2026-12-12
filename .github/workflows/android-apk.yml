@@ -1,0 +1,83 @@
+name: Android APKs
+
+# Builds the student, teacher and parent apps as installable APKs, with no Expo account.
+# Runs on pull requests that touch the mobile apps, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: API address the apps should use
+        default: https://api.coaching.foreverstory.in
+  pull_request:
+    paths:
+      - apps/student/**
+      - apps/teacher/**
+      - apps/parent/**
+      - packages/mobile/**
+      - packages/types/**
+      - packages/api-client/**
+      - scripts/build-android.sh
+      - .github/workflows/android-apk.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://api.coaching.foreverstory.in' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [student, teacher, parent]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/build-android.sh ${{ matrix.app }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.app }}
+          path: dist/apk/*.apk
+          retention-days: 30
+
+  # Keeps the latest APKs on the apk-builds branch (one commit, replaced each run), so they
+  # can be fetched with git as well as downloaded from the run's artifacts.
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apk-*
+          merge-multiple: true
+          path: apk
+      - run: |
+          cd apk
+          git init -q -b apk-builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf 'APKs built from %s for %s\n' "$GITHUB_SHA" "$EXPO_PUBLIC_API_URL" > README.txt
+          sha256sum *.apk >> README.txt
+          git add -A
+          git commit -qm "APKs from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-builds

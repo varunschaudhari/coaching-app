@@ -6,7 +6,7 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_URL": "https://api-staging.example.com" },
+      "env": { "EXPO_PUBLIC_API_URL": "https://api.coaching.foreverstory.in" },
       "android": { "buildType": "apk" }
     },
     "production": {
