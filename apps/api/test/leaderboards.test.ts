@@ -77,7 +77,7 @@ describeDb('leaderboards and badges', () => {
     a = await seedAcademics(t);
     nikhil = await t.newUser('Nikhil Shah', '+919811111111', 'parent');
     const admit = (name: string, guardian: { name: string; phone: string }, phone?: string) =>
-      t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: phone ? { name, phone } : { name },
         guardians: [{ ...guardian, relation: 'father' }],
         batchIds: [a.batch.id],

@@ -20,6 +20,7 @@ import {
   type Chapter,
   type Room,
   type Subject,
+  STAFF_ROLES,
 } from '@coaching/types';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -136,9 +137,7 @@ export function registerAcademicsRoutes(
       db
         .select({ id: users.id, name: users.name, role: users.role })
         .from(users)
-        .where(
-          and(inArray(users.role, ['owner', 'front_desk', 'teacher']), eq(users.isActive, true)),
-        )
+        .where(and(inArray(users.role, [...STAFF_ROLES]), eq(users.isActive, true)))
         .orderBy(asc(users.name)),
     ]);
     return {

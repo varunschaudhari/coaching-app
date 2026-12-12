@@ -64,7 +64,8 @@ export const NAV: NavGroup[] = [
         to: '/admissions/new',
         label: 'nav.admissions',
         icon: UserPlus,
-        permission: 'admissions.manage',
+        // Admitting makes the student and parent logins.
+        permission: 'users.manage',
       },
       { to: '/students', label: 'nav.students', icon: UsersRound, permission: 'users.read' },
     ],

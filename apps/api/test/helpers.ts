@@ -1,7 +1,7 @@
 import type { Role } from '@coaching/types';
 import { buildApp } from '../src/app';
 import { hashPassword } from '../src/auth/crypto';
-import { DEFAULT_OTP_POLICY, type AppConfig } from '../src/config';
+import { DEFAULT_LOGIN_POLICY, type AppConfig } from '../src/config';
 import { createMemoryRepositories } from '../src/repositories/memory';
 import type { SmsProvider } from '../src/notify/providers';
 
@@ -9,22 +9,12 @@ export const STAFF_PASSWORD = 'correct horse battery';
 
 export class FakeSms implements SmsProvider {
   readonly name = 'fake';
-  sent: Array<{ phone: string; code: string }> = [];
   texts: Array<{ phone: string; text: string }> = [];
   fail = false;
-  async sendOtp(phone: string, code: string) {
-    if (this.fail) throw new Error('provider down');
-    this.sent.push({ phone, code });
-  }
   async sendText(phone: string, text: string) {
     if (this.fail) throw new Error('provider down');
     this.texts.push({ phone, text });
     return {};
-  }
-  lastCode(phone: string) {
-    const code = this.sent.filter((s) => s.phone === phone).at(-1)?.code;
-    if (!code) throw new Error(`No SMS sent to ${phone}`);
-    return code;
   }
 }
 
@@ -55,10 +45,11 @@ export const testConfig: AppConfig = {
   // No keys: the payment gateway runs in its built-in test mode.
   razorpay: {},
   vdocipher: {},
-  otp: DEFAULT_OTP_POLICY,
+  login: DEFAULT_LOGIN_POLICY,
 };
 
 export const PHONES = {
+  superAdmin: '+919800000006',
   owner: '+919800000001',
   frontDesk: '+919800000002',
   teacher: '+919800000003',
@@ -69,19 +60,13 @@ export const PHONES = {
 
 export async function createTestContext(overrides: Partial<AppConfig> = {}) {
   const { repos, tables } = createMemoryRepositories();
-  const sms = new FakeSms();
   const clock = new TestClock();
-  const staffHash = await hashPassword(STAFF_PASSWORD);
+  const passwordHash = await hashPassword(STAFF_PASSWORD);
 
   const seed = async (name: string, phone: string, role: Role) =>
-    repos.users.create({
-      name,
-      phone,
-      role,
-      passwordHash:
-        role === 'owner' || role === 'front_desk' || role === 'teacher' ? staffHash : null,
-    });
+    repos.users.create({ name, phone, role, passwordHash, mustChangePassword: false });
 
+  await seed('Super Admin Varsha', PHONES.superAdmin, 'super_admin');
   await seed('Owner Asha', PHONES.owner, 'owner');
   await seed('Desk Ravi', PHONES.frontDesk, 'front_desk');
   await seed('Teacher Meera', PHONES.teacher, 'teacher');
@@ -91,30 +76,21 @@ export async function createTestContext(overrides: Partial<AppConfig> = {}) {
   const app = await buildApp({
     config: { ...testConfig, ...overrides },
     repos,
-    sms,
     now: clock.now,
     logger: false,
   });
-  return { app, repos, tables, sms, clock };
+  return { app, repos, tables, clock };
 }
 
 export type TestContext = Awaited<ReturnType<typeof createTestContext>>;
 
-/** Requests a code and signs in through the HTTP API; returns the session token. */
-export async function login(ctx: TestContext, phone: string, password?: string) {
-  const req = await ctx.app.inject({
-    method: 'POST',
-    url: '/auth/otp/request',
-    payload: { phone },
-  });
-  if (req.statusCode !== 200) throw new Error(`request failed: ${req.body}`);
-  const code = ctx.sms.lastCode(phone);
+/** Signs in through the HTTP API with mobile number and password; returns the session token. */
+export async function login(ctx: TestContext, phone: string, password = STAFF_PASSWORD) {
   const res = await ctx.app.inject({
     method: 'POST',
-    url: '/auth/otp/verify',
-    payload: { phone, code, password },
+    url: '/auth/login',
+    payload: { phone, password },
   });
-  if (res.statusCode !== 200) throw new Error(`verify failed: ${res.body}`);
-  ctx.clock.advance(31_000); // past the resend cooldown for the next login
+  if (res.statusCode !== 200) throw new Error(`login failed: ${res.body}`);
   return res.json<{ token: string }>().token;
 }

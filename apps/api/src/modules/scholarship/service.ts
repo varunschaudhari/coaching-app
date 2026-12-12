@@ -4,7 +4,6 @@ import {
   formatRupees,
   istDate,
   istDateTime,
-  maskPhone,
   minutesOf,
   rankCandidates,
   round2,
@@ -27,16 +26,19 @@ import {
   type SlabInput,
 } from '@coaching/types';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type {
   candidateMarksBodySchema,
   candidateQuerySchema,
   offlineFeeBodySchema,
+  addCandidateBodySchema,
   scholarshipBodySchema,
-  scholarshipRegisterBodySchema,
+  AddedCandidate,
 } from '@coaching/types';
-import { generateOtp, hashOtp, verifyOtpHash } from '../../auth/crypto';
+import { generateOneTimePassword, hashPassword, verifyPassword } from '../../auth/crypto';
+import { checkLoginRate } from '../../auth/service';
+import { createDrizzleRepositories } from '../../repositories/drizzle';
 import { nextSequence } from '../../core/sequence';
 import type { Services } from '../../core/services';
 import {
@@ -44,7 +46,6 @@ import {
   courses,
   enquiries,
   scholarshipCandidates,
-  scholarshipOtps,
   scholarshipQuestions,
   scholarshipSlabs,
   scholarshipTests,
@@ -55,7 +56,7 @@ import type { ExamsService } from '../exams/service';
 import type { FeesService } from '../fees/service';
 
 type Body = z.output<typeof scholarshipBodySchema>;
-type RegisterBody = z.output<typeof scholarshipRegisterBodySchema>;
+type AddBody = z.output<typeof addCandidateBodySchema>;
 type CandidateQuery = z.output<typeof candidateQuerySchema>;
 type MarksBody = z.output<typeof candidateMarksBodySchema>;
 type OfflineFee = z.output<typeof offlineFeeBodySchema>;
@@ -897,107 +898,6 @@ export class ScholarshipService {
     return t.status === 'open' && this.today() <= t.registrationCloses;
   }
 
-  /** Same limits as sign-in codes, but a separate table, so the two never clash. */
-  async requestOtp(slug: string, phone: string, ip: string | null) {
-    await this.rowBySlug(slug);
-    const policy = this.s.config.otp;
-    const now = this.s.now();
-    const recent = await this.db
-      .select({ createdAt: scholarshipOtps.createdAt })
-      .from(scholarshipOtps)
-      .where(
-        and(
-          eq(scholarshipOtps.phone, phone),
-          gte(scholarshipOtps.createdAt, new Date(now.getTime() - policy.sendWindowMs)),
-        ),
-      )
-      .orderBy(asc(scholarshipOtps.createdAt));
-    const last = recent.at(-1)?.createdAt;
-    if (last && now.getTime() - last.getTime() < policy.resendCooldownMs) {
-      const wait = Math.ceil((policy.resendCooldownMs - (now.getTime() - last.getTime())) / 1000);
-      throw new AppError(
-        429,
-        'rate_limited',
-        `Please wait ${wait} seconds before asking for a new code.`,
-        undefined,
-        wait,
-      );
-    }
-    if (recent.length >= policy.maxSendsPerWindow)
-      throw new AppError(429, 'rate_limited', 'Too many codes for this number. Try again later.');
-    if (ip) {
-      const [byIp] = await this.db
-        .select({ n: sql<number>`count(*)` })
-        .from(scholarshipOtps)
-        .where(
-          and(
-            eq(scholarshipOtps.requestIp, ip),
-            gte(scholarshipOtps.createdAt, new Date(now.getTime() - 3_600_000)),
-          ),
-        );
-      if (Number(byIp?.n ?? 0) >= 20)
-        throw new AppError(429, 'rate_limited', 'Too many codes from here. Try again later.');
-    }
-    const code = generateOtp();
-    await this.db
-      .update(scholarshipOtps)
-      .set({ consumedAt: now })
-      .where(and(eq(scholarshipOtps.phone, phone), isNull(scholarshipOtps.consumedAt)));
-    await this.db.insert(scholarshipOtps).values({
-      phone,
-      codeHash: hashOtp(this.s.config.authSecret, `scholarship:${phone}`, code),
-      expiresAt: new Date(now.getTime() + policy.ttlMs),
-      requestIp: ip?.slice(0, 45) ?? null,
-      createdAt: now,
-    });
-    try {
-      await this.s.providers.sms.sendOtp(phone, code);
-    } catch (error) {
-      this.s.log.error({ err: error, phone: maskPhone(phone) }, 'Sending scholarship OTP failed');
-      throw new AppError(503, 'sms_unavailable', 'We could not send the code. Please try again.');
-    }
-    return {
-      message: 'We have sent a code to this number.',
-      retryAfterSeconds: Math.ceil(policy.resendCooldownMs / 1000),
-    };
-  }
-
-  private async useOtp(phone: string, code: string) {
-    const now = this.s.now();
-    const invalid = () =>
-      new AppError(401, 'invalid_credentials', 'The code is wrong or has expired.');
-    const [otp] = await this.db
-      .select()
-      .from(scholarshipOtps)
-      .where(
-        and(
-          eq(scholarshipOtps.phone, phone),
-          isNull(scholarshipOtps.consumedAt),
-          gt(scholarshipOtps.expiresAt, now),
-        ),
-      )
-      .orderBy(desc(scholarshipOtps.createdAt))
-      .limit(1);
-    if (!otp) throw invalid();
-    const [res] = (await this.db
-      .update(scholarshipOtps)
-      .set({ attempts: sql`${scholarshipOtps.attempts} + 1` })
-      .where(
-        and(
-          eq(scholarshipOtps.id, otp.id),
-          sql`${scholarshipOtps.attempts} < ${this.s.config.otp.maxAttempts}`,
-        ),
-      )) as unknown as [{ affectedRows: number }];
-    if (!res.affectedRows)
-      throw new AppError(429, 'too_many_attempts', 'Too many wrong tries. Ask for a new code.');
-    if (!verifyOtpHash(this.s.config.authSecret, `scholarship:${phone}`, code, otp.codeHash))
-      throw invalid();
-    await this.db
-      .update(scholarshipOtps)
-      .set({ consumedAt: now })
-      .where(eq(scholarshipOtps.id, otp.id));
-  }
-
   private sign(payload: string) {
     return createHmac('sha256', this.s.config.authSecret)
       .update(`scholarship-session|${payload}`)
@@ -1039,9 +939,36 @@ export class ScholarshipService {
     return who;
   }
 
-  async login(slug: string, phone: string, code: string): Promise<CandidateSession> {
+  /**
+   * Opens the test page with the mobile number and the access code staff gave the family.
+   * Wrong tries are counted per number and per network, like the app's own sign-in.
+   */
+  async login(
+    slug: string,
+    phone: string,
+    code: string,
+    ip: string | null,
+  ): Promise<CandidateSession> {
     const t = await this.rowBySlug(slug);
-    await this.useOtp(phone, code);
+    const attempts = createDrizzleRepositories(this.db).loginAttempts;
+    const now = this.s.now();
+    await checkLoginRate(attempts, this.s.config.login, 'scholarship', phone, ip, now);
+    const rows = await this.db
+      .select({ hash: scholarshipCandidates.accessCodeHash })
+      .from(scholarshipCandidates)
+      .where(
+        and(eq(scholarshipCandidates.scholarshipId, t.id), eq(scholarshipCandidates.phone, phone)),
+      );
+    const typed = code.trim().toLowerCase();
+    let ok = false;
+    for (const r of rows) {
+      if (r.hash && (await verifyPassword(typed, r.hash))) ok = true;
+    }
+    await attempts.record({ scope: 'scholarship', phone, ip, success: ok, createdAt: now });
+    if (!ok) {
+      throw new AppError(401, 'invalid_credentials', 'The mobile number or access code is wrong.');
+    }
+    await attempts.clearFailures('scholarship', phone);
     const { token, expiresAt } = this.issueToken(t.id, phone);
     return {
       token,
@@ -1108,15 +1035,21 @@ export class ScholarshipService {
     }));
   }
 
-  async register(who: CandidateToken, body: RegisterBody) {
-    const t = await this.row(who.scholarshipId);
-    if (!this.registrationOpen(t)) conflict('Registration for this test has closed.');
+  /**
+   * Staff add a candidate (families cannot register themselves). Returns the access code for
+   * the test page once; only its hash is kept.
+   */
+  async addCandidate(scholarshipId: number, body: AddBody): Promise<AddedCandidate> {
+    const t = await this.row(scholarshipId);
+    if (t.status === 'results')
+      conflict('Results are out for this test; it takes no new candidates.');
+    const who = { scholarshipId, phone: body.phone };
     if (t.classLevels.length && !t.classLevels.includes(body.classLevel))
       badRequest(`This test is for ${t.classLevels.join(', ')}.`);
     let centreId: number | null = null;
     if (t.mode === 'centre') {
       if (!body.centreId || !t.centreIds.includes(body.centreId))
-        badRequest('Pick the centre where your child will take the test.');
+        badRequest('Pick the centre where the student will take the test.');
       centreId = body.centreId;
     }
     const key = nameKey(body.studentName);
@@ -1130,7 +1063,11 @@ export class ScholarshipService {
           eq(scholarshipCandidates.nameKey, key),
         ),
       );
-    if (dupe) return { candidateId: dupe.id, already: true };
+    if (dupe) {
+      conflict(
+        `${body.studentName} is already registered with this number. Use "New access code" on their row if the family lost it.`,
+      );
+    }
     const [mine] = await this.db
       .select({ n: sql<number>`count(*)` })
       .from(scholarshipCandidates)
@@ -1141,11 +1078,13 @@ export class ScholarshipService {
         ),
       );
     if (Number(mine?.n ?? 0) >= MAX_PER_PHONE)
-      badRequest(`One number can register up to ${MAX_PER_PHONE} children. Please call us.`);
+      badRequest(`One number can have up to ${MAX_PER_PHONE} candidates for a test.`);
 
     const enquiryId = await this.enquiryFor(t, who.phone, body);
     const seq = await nextSequence(this.db, `scholarship:${t.id}`);
     const rollNo = `S${t.id}-${String(seq).padStart(4, '0')}`;
+    const accessCode = generateOneTimePassword();
+    const accessCodeHash = await hashPassword(accessCode);
     let candidateId: number;
     try {
       const [r] = await this.db
@@ -1158,6 +1097,7 @@ export class ScholarshipService {
           nameKey: key,
           parentName: body.parentName,
           phone: who.phone,
+          accessCodeHash,
           email: body.email ?? null,
           classLevel: body.classLevel,
           school: body.school,
@@ -1169,7 +1109,8 @@ export class ScholarshipService {
         .$returningId();
       candidateId = r!.id;
     } catch (error) {
-      if (isDuplicateKey(error)) return { candidateId: 0, already: true };
+      if (isDuplicateKey(error))
+        conflict(`${body.studentName} is already registered with this number.`);
       throw error;
     }
     const institute = await this.s.settings.get('institute');
@@ -1187,11 +1128,32 @@ export class ScholarshipService {
       phones: [who.phone],
       source: `scholarship:${t.id}`,
     });
-    return { candidateId, already: false };
+    return { candidateId, rollNo, studentName: body.studentName, phone: who.phone, accessCode };
+  }
+
+  /** Makes a new access code for a candidate; the old one stops working. */
+  async resetAccessCode(candidateId: number): Promise<AddedCandidate> {
+    const [c] = await this.db
+      .select()
+      .from(scholarshipCandidates)
+      .where(eq(scholarshipCandidates.id, candidateId));
+    if (!c) notFound('Candidate');
+    const accessCode = generateOneTimePassword();
+    await this.db
+      .update(scholarshipCandidates)
+      .set({ accessCodeHash: await hashPassword(accessCode) })
+      .where(eq(scholarshipCandidates.id, candidateId));
+    return {
+      candidateId: c!.id,
+      rollNo: c!.rollNo,
+      studentName: c!.studentName,
+      phone: c!.phone,
+      accessCode,
+    };
   }
 
   /** An open enquiry for the same child and number, or a new one from this test. */
-  private async enquiryFor(t: TestRow, phone: string, body: RegisterBody) {
+  private async enquiryFor(t: TestRow, phone: string, body: AddBody) {
     const open = await this.db
       .select({ id: enquiries.id, studentName: enquiries.studentName })
       .from(enquiries)

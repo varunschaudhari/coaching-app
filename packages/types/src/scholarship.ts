@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { otpCodeSchema, phoneSchema } from './auth';
+import { phoneSchema } from './auth';
 import { dateSchema, idSchema, optionalText, paiseSchema, timeSchema, trimmed } from './common';
 import { answerSchema, type Answer, type OptionKey, type QuestionType } from './exams';
 
@@ -263,14 +263,16 @@ export const offlineFeeBodySchema = z.object({
   reference: optionalText(80),
 });
 
-// ---------------- Public registration and the test ----------------
+// ---------------- Adding candidates and the test page ----------------
 
-export const scholarshipOtpBodySchema = z.object({ phone: phoneSchema });
-
-/** Registers a child under the signed-in phone. */
-export const scholarshipRegisterBodySchema = z.object({
+/**
+ * Staff add each candidate; families cannot register on their own. The app makes an access code
+ * for the test page, shown to staff once, which the family uses with their mobile number.
+ */
+export const addCandidateBodySchema = z.object({
   studentName: trimmed(120),
   parentName: trimmed(120),
+  phone: phoneSchema,
   email: z
     .string()
     .trim()
@@ -282,12 +284,22 @@ export const scholarshipRegisterBodySchema = z.object({
   classLevel: trimmed(20),
   school: optionalText(120),
   centreId: idSchema.nullable().optional(),
-  /** Spam trap: a hidden field people leave empty. */
-  website: z.string().max(0).optional(),
 });
-export type ScholarshipRegisterBody = z.input<typeof scholarshipRegisterBodySchema>;
+export type AddCandidateBody = z.input<typeof addCandidateBodySchema>;
 
-export const scholarshipLoginBodySchema = z.object({ phone: phoneSchema, code: otpCodeSchema });
+/** The access code is in this response only; it is never stored or shown again. */
+export interface AddedCandidate {
+  candidateId: number;
+  rollNo: string;
+  studentName: string;
+  phone: string;
+  accessCode: string;
+}
+
+export const scholarshipLoginBodySchema = z.object({
+  phone: phoneSchema,
+  code: z.string().trim().min(1, 'Enter the access code').max(40),
+});
 
 /** What the public page shows before anyone signs in. */
 export interface PublicScholarship {

@@ -38,18 +38,9 @@ async function post(doFetch: FetchLike, url: string, authKey: string, body: unkn
 export class Msg91SmsProvider implements SmsProvider {
   readonly name = 'msg91';
   constructor(
-    private readonly opts: { authKey: string; otpTemplateId: string; smsTemplateId?: string },
+    private readonly opts: { authKey: string; smsTemplateId?: string },
     private readonly doFetch: FetchLike = fetch,
   ) {}
-
-  async sendOtp(phone: string, code: string): Promise<void> {
-    // The OTP flow template must contain the variable ##otp##.
-    await post(this.doFetch, FLOW_URL, this.opts.authKey, {
-      template_id: this.opts.otpTemplateId,
-      short_url: '0',
-      recipients: [{ mobiles: digits(phone), otp: code }],
-    });
-  }
 
   async sendText(
     phone: string,

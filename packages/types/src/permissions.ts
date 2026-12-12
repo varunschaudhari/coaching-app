@@ -7,8 +7,8 @@ import type { Role } from './roles';
 export const PERMISSIONS = [
   // People and accounts
   'users.read', // list users and look up accounts
-  'users.manage', // create student and parent accounts, deactivate them
-  'staff.manage', // create owner, front desk and teacher accounts
+  'users.manage', // add, edit, deactivate accounts and reset passwords; admit students
+  'staff.manage', // add and edit staff accounts (owner, front desk, teacher)
   // Modules that come next in the MVP (not used by any route yet)
   'enquiries.manage',
   'admissions.manage',
@@ -31,11 +31,17 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
+/** Only the super admin adds accounts, so these stay off every other role by default. */
+export const ACCOUNT_PERMISSIONS = [
+  'users.manage',
+  'staff.manage',
+] as const satisfies readonly Permission[];
+
 export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: PERMISSIONS,
+  super_admin: PERMISSIONS,
+  owner: PERMISSIONS.filter((p) => !(ACCOUNT_PERMISSIONS as readonly Permission[]).includes(p)),
   front_desk: [
     'users.read',
-    'users.manage',
     'enquiries.manage',
     'admissions.manage',
     'batches.manage',

@@ -12,7 +12,15 @@ describe('createApiClient', () => {
   it('sends the bearer token and parses the response', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse(200, {
-        user: { id: 1, name: 'Asha', phone: '+919876543210', role: 'owner', isActive: true },
+        user: {
+          id: 1,
+          name: 'Asha',
+          phone: '+919876543210',
+          role: 'owner',
+          isActive: true,
+          mustChangePassword: false,
+          lastLoginAt: null,
+        },
         permissions: ['users.read'],
       }),
     );
@@ -32,16 +40,16 @@ describe('createApiClient', () => {
 
   it('throws ApiError with the server error code', async () => {
     const fetchMock = vi.fn(async () =>
-      jsonResponse(401, { error: { code: 'invalid_credentials', message: 'Wrong code' } }),
+      jsonResponse(401, { error: { code: 'invalid_credentials', message: 'Wrong password' } }),
     );
     const api = createApiClient({
       baseUrl: 'https://api.example.com',
       fetch: fetchMock as unknown as typeof fetch,
     });
 
-    await expect(api.auth.verifyOtp({ phone: '9876543210', code: '123456' })).rejects.toMatchObject(
-      { status: 401, code: 'invalid_credentials' },
-    );
+    await expect(
+      api.auth.login({ phone: '9876543210', password: 'wrong-password' }),
+    ).rejects.toMatchObject({ status: 401, code: 'invalid_credentials' });
     await expect(api.auth.me()).rejects.toBeInstanceOf(ApiError);
   });
 });

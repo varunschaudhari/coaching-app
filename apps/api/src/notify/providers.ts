@@ -1,5 +1,3 @@
-import { maskPhone } from '@coaching/types';
-
 export interface SendResult {
   providerMessageId?: string;
 }
@@ -7,7 +5,6 @@ export interface SendResult {
 /** Text messages. A real provider needs DLT-registered templates in India. */
 export interface SmsProvider {
   readonly name: string;
-  sendOtp(phone: string, code: string): Promise<void>;
   sendText(phone: string, text: string, params: Record<string, string>): Promise<SendResult>;
 }
 
@@ -51,9 +48,6 @@ type Log = { warn: (msg: string) => void; info: (msg: string) => void };
 export class ConsoleSmsProvider implements SmsProvider {
   readonly name = 'console';
   constructor(private readonly log: Log) {}
-  async sendOtp(phone: string, code: string) {
-    this.log.warn(`[dev sms] OTP for ${maskPhone(phone)} (${phone}): ${code}`);
-  }
   async sendText(phone: string, text: string) {
     this.log.info(`[dev sms] to ${phone}: ${text}`);
     return {};

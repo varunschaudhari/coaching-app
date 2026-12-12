@@ -23,17 +23,15 @@ import {
   LogOut,
   MapPin,
   Phone,
-  Plus,
   ShieldCheck,
   Sparkles,
   Timer,
   Trophy,
-  UserRound,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { MathText } from '../components/MathText';
-import { Alert, Badge, Button, Input, Select, Skeleton, cn, type Tone } from '../components/ui';
+import { Alert, Badge, Button, Input, Skeleton, cn, type Tone } from '../components/ui';
 import { formatDate, formatTime } from '../lib/format';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
@@ -338,12 +336,7 @@ function SignIn({
 }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
   const qc = useQueryClient();
-  const send = useMutation({
-    mutationFn: () => call('POST', `/public/scholarships/${slug}/otp`, null, { phone }),
-    onSuccess: () => setSent(true),
-  });
   const verify = useMutation({
     mutationFn: () =>
       call<CandidateSession>('POST', `/public/scholarships/${slug}/session`, null, {
@@ -355,73 +348,62 @@ function SignIn({
       onSignedIn(session);
     },
   });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (sent) verify.mutate();
-    else send.mutate();
-  };
   return (
-    <form onSubmit={submit} className="rounded-2xl bg-white p-6 shadow-card sm:p-8">
+    <form
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        verify.mutate();
+      }}
+      className="rounded-2xl bg-white p-6 shadow-card sm:p-8"
+    >
       <div className="mb-5 flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
           <ShieldCheck className="size-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            {s.registrationOpen ? 'Register or check results' : 'Sign in'}
-          </h2>
+          <h2 className="text-lg font-semibold text-slate-900">Sign in</h2>
           <p className="text-sm text-slate-500">
-            Use a parent's mobile number. We send a code to confirm it.
+            Use the parent's mobile number and the access code the institute gave you.
           </p>
         </div>
       </div>
       <div className="space-y-4">
-        {send.error || verify.error ? (
-          <Alert tone="danger">{message(send.error ?? verify.error)}</Alert>
-        ) : null}
+        {verify.error ? <Alert tone="danger">{message(verify.error)}</Alert> : null}
         <Input
           label="Parent's mobile number"
           inputMode="tel"
-          autoComplete="tel"
+          autoComplete="username"
           prefix="+91"
           value={phone}
-          disabled={sent}
           onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, '').slice(0, 10))}
           required
           autoFocus
         />
-        {sent ? (
-          <Input
-            label="Code sent by SMS"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            hint={
-              <button
-                type="button"
-                className="text-brand-700 hover:underline"
-                onClick={() => {
-                  setSent(false);
-                  setCode('');
-                }}
-              >
-                Change number
-              </button>
-            }
-            required
-            autoFocus
-          />
-        ) : null}
+        <Input
+          label="Access code"
+          autoComplete="current-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="abcd-efgh-jkmn"
+          value={code}
+          onChange={(e) => setCode(e.target.value.slice(0, 40))}
+          className="[&_input]:font-mono [&_input]:tracking-wider"
+          required
+        />
         <Button
           type="submit"
           size="lg"
           className="w-full"
-          loading={send.isPending || verify.isPending}
-          disabled={phone.length !== 10 || (sent && code.length !== 6)}
+          loading={verify.isPending}
+          disabled={phone.length !== 10 || !code.trim()}
         >
-          {sent ? 'Confirm' : 'Send code'}
+          Sign in
         </Button>
+        <p className="text-center text-xs text-slate-500">
+          {s.registrationOpen
+            ? 'Not registered yet? Visit or call the institute to register your child.'
+            : 'Lost the access code? The institute office can give you a new one.'}
+        </p>
       </div>
     </form>
   );
@@ -456,7 +438,6 @@ function Family({
   useEffect(() => {
     if (mine.error instanceof ApiError && mine.error.status === 401) onExpired();
   }, [mine.error, onExpired]);
-  const [adding, setAdding] = useState(false);
   const list = mine.data?.candidates ?? [];
   const set = (candidates: PublicCandidate[]) => qc.setQueryData(queryKey, { candidates });
 
@@ -483,166 +464,12 @@ function Family({
           onStart={onStart}
         />
       ))}
-      {adding || (!list.length && s.registrationOpen) ? (
-        <RegisterForm
-          s={s}
-          slug={slug}
-          token={token}
-          first={!list.length}
-          onCancel={list.length ? () => setAdding(false) : undefined}
-          onDone={(candidates) => {
-            set(candidates);
-            setAdding(false);
-          }}
-        />
-      ) : s.registrationOpen ? (
-        <Button variant="secondary" icon={Plus} className="w-full" onClick={() => setAdding(true)}>
-          Register another child
-        </Button>
-      ) : !list.length ? (
+      {!list.length ? (
         <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow-card">
-          No children are registered with this number, and registration has closed.
+          No children are registered with this number yet. The institute office registers them.
         </div>
       ) : null}
     </div>
-  );
-}
-
-function RegisterForm({
-  s,
-  slug,
-  token,
-  first,
-  onCancel,
-  onDone,
-}: {
-  s: PublicScholarship;
-  slug: string;
-  token: string;
-  first: boolean;
-  onCancel?: () => void;
-  onDone: (candidates: PublicCandidate[]) => void;
-}) {
-  const [studentName, setStudentName] = useState('');
-  const [parentName, setParentName] = useState('');
-  const [email, setEmail] = useState('');
-  const [classLevel, setClassLevel] = useState(s.classLevels.length === 1 ? s.classLevels[0]! : '');
-  const [school, setSchool] = useState('');
-  const [centreId, setCentreId] = useState(s.centres.length === 1 ? String(s.centres[0]!.id) : '');
-  const [website, setWebsite] = useState('');
-  const save = useMutation({
-    mutationFn: () =>
-      call<{ candidateId: number; candidates: PublicCandidate[] }>(
-        'POST',
-        `/public/scholarships/${slug}/candidates`,
-        token,
-        {
-          studentName,
-          parentName,
-          email: email || null,
-          classLevel,
-          school: school || null,
-          centreId: centreId ? Number(centreId) : null,
-          website,
-        },
-      ),
-    onSuccess: (r) => onDone(r.candidates),
-  });
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-      className="rounded-2xl bg-white p-6 shadow-card"
-    >
-      <h3 className="mb-4 flex items-center gap-2 font-semibold text-slate-900">
-        <UserRound className="size-5 text-brand-600" />
-        {first ? 'Register your child' : 'Register another child'}
-      </h3>
-      <div className="space-y-4">
-        {save.error ? <Alert tone="danger">{message(save.error)}</Alert> : null}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Child's full name"
-            value={studentName}
-            maxLength={120}
-            onChange={(e) => setStudentName(e.target.value)}
-            required
-            autoFocus
-          />
-          <Input
-            label="Parent's name"
-            value={parentName}
-            maxLength={120}
-            onChange={(e) => setParentName(e.target.value)}
-            required
-          />
-          {s.classLevels.length ? (
-            <Select
-              label="Class"
-              value={classLevel}
-              placeholder="Pick a class"
-              onChange={(e) => setClassLevel(e.target.value)}
-              options={s.classLevels.map((c) => ({ value: c, label: c }))}
-              required
-            />
-          ) : (
-            <Input
-              label="Class"
-              value={classLevel}
-              maxLength={20}
-              placeholder="Class 10"
-              onChange={(e) => setClassLevel(e.target.value)}
-              required
-            />
-          )}
-          <Input
-            label="School"
-            value={school}
-            maxLength={120}
-            onChange={(e) => setSchool(e.target.value)}
-          />
-          <Input
-            label="Email (optional)"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          {s.mode === 'centre' ? (
-            <Select
-              label="Centre"
-              value={centreId}
-              placeholder="Where will your child sit the test?"
-              onChange={(e) => setCentreId(e.target.value)}
-              options={s.centres.map((c) => ({ value: c.id, label: c.name }))}
-              required
-            />
-          ) : null}
-        </div>
-        {/* Left empty by people; bots fill it in. */}
-        <input
-          type="text"
-          name="website"
-          tabIndex={-1}
-          autoComplete="off"
-          value={website}
-          onChange={(e) => setWebsite(e.target.value)}
-          className="hidden"
-          aria-hidden="true"
-        />
-        <div className="flex gap-2">
-          {onCancel ? (
-            <Button type="button" variant="secondary" onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : null}
-          <Button type="submit" className="flex-1" loading={save.isPending}>
-            {s.feeTotal ? `Register, then pay ${formatRupees(s.feeTotal)}` : 'Register'}
-          </Button>
-        </div>
-      </div>
-    </form>
   );
 }
 

@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'timetable_clash'
   | 'payment_failed'
   | 'sms_unavailable'
+  | 'password_change_required'
   | 'internal_error';
 
 export class AppError extends Error {

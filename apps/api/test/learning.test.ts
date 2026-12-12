@@ -75,7 +75,7 @@ describeDb('homework, files, syllabus, notices, dashboard and reports', () => {
       topics: ['Motion in a line', 'Projectile motion', 'Relative velocity'],
     });
     const admit = (name: string, extra: Record<string, unknown>, guardianPhone: string) =>
-      t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name, ...extra },
         guardians: [{ name: `Parent of ${name}`, phone: guardianPhone, relation: 'mother' }],
         batchIds: [a.batch.id],
@@ -416,7 +416,7 @@ describeDb('homework, files, syllabus, notices, dashboard and reports', () => {
       audience: 'staff',
       channels: ['push'],
     });
-    expect(staff.recipients).toBe(4); // owner, front desk and two teachers
+    expect(staff.recipients).toBe(5); // super admin, owner, front desk and two teachers
     expect(
       (await t.ok<{ items: NoticeForMe[] }>('parent', 'GET', '/me/notices')).items,
     ).toHaveLength(1);

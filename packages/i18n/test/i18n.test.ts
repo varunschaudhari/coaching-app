@@ -5,7 +5,7 @@ import { mr } from '../src/mr';
 
 describe('i18n', () => {
   it('fills parameters', () => {
-    expect(translate('en', 'auth.resendIn', { seconds: 30 })).toBe('Resend in 30s');
+    expect(translate('en', 'greeting.evening', { name: 'Asha' })).toBe('Good evening, Asha');
     expect(translate('mr', 'greeting.morning', { name: 'Riya' })).toBe('सुप्रभात, Riya');
   });
 

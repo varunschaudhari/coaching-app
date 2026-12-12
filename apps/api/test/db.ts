@@ -90,13 +90,14 @@ export async function createApiTestContext() {
     push: new FakePush(),
   };
   const clock = new TestClock();
-  const staffHash = await hashPassword(STAFF_PASSWORD);
-  const isStaff = (role: Role) => role === 'owner' || role === 'front_desk' || role === 'teacher';
+  // Everyone signs in with mobile number and password; tests give every account the same one.
+  const passwordHash = await hashPassword(STAFF_PASSWORD);
 
   const createUser = (name: string, phone: string, role: Role) =>
-    repos.users.create({ name, phone, role, passwordHash: isStaff(role) ? staffHash : null });
+    repos.users.create({ name, phone, role, passwordHash, mustChangePassword: false });
 
   const users = {
+    superAdmin: await createUser('Super Admin Varsha', PHONES.superAdmin, 'super_admin'),
     owner: await createUser('Owner Asha', PHONES.owner, 'owner'),
     frontDesk: await createUser('Desk Ravi', PHONES.frontDesk, 'front_desk'),
     teacher: await createUser('Teacher Meera', PHONES.teacher, 'teacher'),
@@ -114,22 +115,21 @@ export async function createApiTestContext() {
   });
   const services = app.services!;
 
-  async function login(phone: string, password?: string) {
-    await app.inject({ method: 'POST', url: '/auth/otp/request', payload: { phone } });
+  async function login(phone: string, password = STAFF_PASSWORD) {
     const res = await app.inject({
       method: 'POST',
-      url: '/auth/otp/verify',
-      payload: { phone, code: sms.lastCode(phone), password },
+      url: '/auth/login',
+      payload: { phone, password },
     });
     if (res.statusCode !== 200) throw new Error(`login failed: ${res.body}`);
-    clock.advance(31_000);
     return res.json<{ token: string }>().token;
   }
 
   const tokens = {
-    owner: await login(PHONES.owner, STAFF_PASSWORD),
-    frontDesk: await login(PHONES.frontDesk, STAFF_PASSWORD),
-    teacher: await login(PHONES.teacher, STAFF_PASSWORD),
+    superAdmin: await login(PHONES.superAdmin),
+    owner: await login(PHONES.owner),
+    frontDesk: await login(PHONES.frontDesk),
+    teacher: await login(PHONES.teacher),
     student: await login(PHONES.student),
     parent: await login(PHONES.parent),
   };
@@ -175,8 +175,19 @@ export async function createApiTestContext() {
   /** Creates a student or parent account and returns its id and a session token. */
   async function newUser(name: string, phone: string, role: Role) {
     const user = await createUser(name, phone, role);
-    const token = await login(phone, isStaff(role) ? STAFF_PASSWORD : undefined);
+    const token = await login(phone);
     return { user, token };
+  }
+
+  /**
+   * Signs in an account the admission form made, as if the person had already swapped their
+   * one-time password for their own.
+   */
+  async function loginAs(phone: string) {
+    const user = await repos.users.findByPhone(phone);
+    if (!user) throw new Error(`no account for ${phone}`);
+    await repos.users.update(user.id, { passwordHash, mustChangePassword: false });
+    return login(phone);
   }
 
   async function runJobs() {
@@ -204,6 +215,7 @@ export async function createApiTestContext() {
     call,
     ok,
     newUser,
+    loginAs,
     runJobs,
     count,
     async close() {

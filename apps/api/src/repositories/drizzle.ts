@@ -1,7 +1,7 @@
 import { isRole } from '@coaching/types';
-import { and, asc, desc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, lt, ne, sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
-import { otpCodes, rolePermissions, sessions, users } from '../db/schema';
+import { loginAttempts, rolePermissions, sessions, users } from '../db/schema';
 import { PhoneTakenError, type Repositories, type UserRecord } from './types';
 
 type UserRow = typeof users.$inferSelect;
@@ -14,6 +14,8 @@ function toUser(row: UserRow): UserRecord {
     phone: row.phone,
     role: row.role,
     passwordHash: row.passwordHash,
+    mustChangePassword: row.mustChangePassword,
+    lastLoginAt: row.lastLoginAt,
     isActive: row.isActive,
   };
 }
@@ -47,7 +49,15 @@ export function createDrizzleRepositories(db: Database): Repositories {
         try {
           const [inserted] = await db.insert(users).values(input).$returningId();
           if (!inserted) throw new Error('Insert returned no id');
-          return { ...input, id: inserted.id, isActive: true };
+          return { ...input, id: inserted.id, isActive: true, lastLoginAt: null };
+        } catch (error) {
+          if (isDuplicateKey(error)) throw new PhoneTakenError();
+          throw error;
+        }
+      },
+      async update(id, patch) {
+        try {
+          await db.update(users).set(patch).where(eq(users.id, id));
         } catch (error) {
           if (isDuplicateKey(error)) throw new PhoneTakenError();
           throw error;
@@ -55,52 +65,40 @@ export function createDrizzleRepositories(db: Database): Repositories {
       },
     },
 
-    otps: {
-      async create(input) {
-        await db.insert(otpCodes).values(input);
+    loginAttempts: {
+      async record(input) {
+        await db.insert(loginAttempts).values({ ...input, ip: input.ip?.slice(0, 45) ?? null });
       },
-      async listCreatedSince(phone, since) {
-        const rows = await db
-          .select({ createdAt: otpCodes.createdAt })
-          .from(otpCodes)
-          .where(and(eq(otpCodes.phone, phone), gte(otpCodes.createdAt, since)))
-          .orderBy(asc(otpCodes.createdAt));
-        return rows.map((r) => r.createdAt);
-      },
-      async findLatestUsable(phone, now) {
+      async countFailures(scope, by, value, since) {
+        const column = by === 'phone' ? loginAttempts.phone : loginAttempts.ip;
         const [row] = await db
-          .select()
-          .from(otpCodes)
+          .select({ n: sql<number>`count(*)` })
+          .from(loginAttempts)
           .where(
             and(
-              eq(otpCodes.phone, phone),
-              isNull(otpCodes.consumedAt),
-              gt(otpCodes.expiresAt, now),
+              eq(loginAttempts.scope, scope),
+              eq(column, value),
+              eq(loginAttempts.success, false),
+              gte(loginAttempts.createdAt, since),
             ),
-          )
-          .orderBy(desc(otpCodes.createdAt), desc(otpCodes.id))
-          .limit(1);
-        return row ?? null;
+          );
+        return Number(row?.n ?? 0);
       },
-      async tryUseAttempt(id, maxAttempts) {
-        const result = await db
-          .update(otpCodes)
-          .set({ attempts: sql`${otpCodes.attempts} + 1` })
-          .where(and(eq(otpCodes.id, id), lt(otpCodes.attempts, maxAttempts)));
-        return affectedRows(result) === 1;
-      },
-      async markConsumed(id, at) {
-        const result = await db
-          .update(otpCodes)
-          .set({ consumedAt: at })
-          .where(and(eq(otpCodes.id, id), isNull(otpCodes.consumedAt)));
-        return affectedRows(result) === 1;
-      },
-      async consumeAllForPhone(phone, at) {
+      async clearFailures(scope, phone) {
         await db
-          .update(otpCodes)
-          .set({ consumedAt: at })
-          .where(and(eq(otpCodes.phone, phone), isNull(otpCodes.consumedAt)));
+          .delete(loginAttempts)
+          .where(
+            and(
+              eq(loginAttempts.scope, scope),
+              eq(loginAttempts.phone, phone),
+              eq(loginAttempts.success, false),
+            ),
+          );
+      },
+      async prune(before) {
+        return affectedRows(
+          await db.delete(loginAttempts).where(lt(loginAttempts.createdAt, before)),
+        );
       },
     },
 
@@ -123,6 +121,15 @@ export function createDrizzleRepositories(db: Database): Repositories {
       },
       async deleteByTokenHash(tokenHash) {
         await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+      },
+      async deleteForUser(userId, keepTokenHash) {
+        await db
+          .delete(sessions)
+          .where(
+            keepTokenHash
+              ? and(eq(sessions.userId, userId), ne(sessions.tokenHash, keepTokenHash))
+              : eq(sessions.userId, userId),
+          );
       },
     },
 

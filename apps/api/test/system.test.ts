@@ -150,11 +150,10 @@ describeDb('settings, audit, notifications and jobs', () => {
   });
 
   it('audits staff creation', async () => {
-    await t.ok('owner', 'POST', '/users', {
+    await t.ok('superAdmin', 'POST', '/users', {
       name: 'Teacher Anil',
       phone: '9800000077',
       role: 'teacher',
-      password: 'a-long-password-123',
     });
     const audit = await t.ok<{ items: Array<{ action: string; summary: string }> }>(
       'owner',

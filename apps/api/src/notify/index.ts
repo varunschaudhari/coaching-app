@@ -19,7 +19,6 @@ export function createProviders(config: AppConfig, log: Log): NotificationProvid
       config.smsProvider === 'msg91'
         ? new Msg91SmsProvider({
             authKey: msg91.authKey!,
-            otpTemplateId: msg91.otpTemplateId!,
             smsTemplateId: msg91.smsTemplateId,
           })
         : new ConsoleSmsProvider(log),

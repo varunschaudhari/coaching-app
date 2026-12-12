@@ -12,8 +12,19 @@ import type { Repositories } from './repositories/types';
 import { createServices, type Services } from './core/services';
 import type { Database } from './db/client';
 import { registerModuleJobs, registerModuleRoutes } from './modules';
-import { createProviders, type NotificationProviders, type SmsProvider } from './notify';
+import { createProviders, type NotificationProviders } from './notify';
 import { registerUserRoutes } from './users/routes';
+
+/** What a person may still reach while they have to replace a one-time password. */
+const PASSWORD_CHANGE_ROUTES = new Set([
+  '/auth/me',
+  '/auth/logout',
+  '/auth/password',
+  '/me/preferences',
+  '/health',
+]);
+const openWhileChanging = (route: string) =>
+  PASSWORD_CHANGE_ROUTES.has(route) || route.startsWith('/public/');
 
 export interface AppDeps {
   config: AppConfig;
@@ -22,8 +33,6 @@ export interface AppDeps {
   db?: Database;
   /** Defaults to the providers named in the config (console stubs in development). */
   providers?: NotificationProviders;
-  /** Overrides providers.sms for OTPs. */
-  sms?: SmsProvider;
   now?: () => Date;
   logger?: FastifyServerOptions['logger'];
 }
@@ -46,15 +55,11 @@ export async function buildApp(deps: AppDeps) {
   });
 
   const providers = deps.providers ?? createProviders(config, app.log);
-  const sms = deps.sms ?? providers.sms;
   const permissions = new PermissionService(repos.permissions, now);
   const auth = new AuthService({
     repos,
-    sms,
     permissions,
-    secret: config.authSecret,
-    otp: config.otp,
-    reviewLogin: config.reviewLogin,
+    login: config.login,
     sessionTtlMs: config.sessionTtlMs,
     now,
     log: app.log,
@@ -70,7 +75,17 @@ export async function buildApp(deps: AppDeps) {
     const token = readSessionToken(request);
     if (!token) return;
     const ctx = await auth.authenticate(token);
-    if (ctx) request.auth = { ...ctx, token };
+    if (!ctx) return;
+    request.auth = { ...ctx, token };
+    // Someone signed in with a one-time password must pick their own before doing anything else.
+    const route = request.routeOptions.url ?? '';
+    if (ctx.user.mustChangePassword && !openWhileChanging(route)) {
+      throw new AppError(
+        403,
+        'password_change_required',
+        'Please set a new password before you continue.',
+      );
+    }
   });
 
   app.setErrorHandler((error: FastifyError | AppError, request, reply) => {

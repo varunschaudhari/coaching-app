@@ -10,6 +10,7 @@ await build({
     server: 'src/server.ts',
     migrate: 'src/scripts/migrate.ts',
     seed: 'src/scripts/seed.ts',
+    'reset-password': 'src/scripts/reset-password.ts',
     cron: 'src/scripts/cron.ts',
   },
   outdir: 'dist',

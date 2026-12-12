@@ -33,7 +33,7 @@ describeDb('fees: plans, GST, collection, receipts, refunds and online payment',
   beforeAll(async () => {
     t = await createApiTestContext();
     a = await seedAcademics(t);
-    kabir = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+    kabir = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
       student: { name: 'Kabir Rao', phone: PHONES.student },
       guardians: [{ name: 'Sunita Rao', phone: PHONES.parent, relation: 'mother' }],
       batchIds: [a.batch.id],
@@ -471,7 +471,7 @@ describeDb('fees: plans, GST, collection, receipts, refunds and online payment',
 
   describe('reminders', () => {
     it('sends a reminder before the due date and an overdue notice after', async () => {
-      const riya = await t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      const riya = await t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name: 'Riya Desai' },
         guardians: [{ name: 'Mehul Desai', phone: '9822222222', relation: 'father' }],
         joinedOn: '2026-12-01',

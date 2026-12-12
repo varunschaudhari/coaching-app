@@ -127,6 +127,20 @@
       "when": 1797080511584,
       "tag": "0017_user_centres",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1797087145376,
+      "tag": "0018_password_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1797087146537,
+      "tag": "0019_drop_sign_in_codes",
+      "breakpoints": true
     }
   ]
 }

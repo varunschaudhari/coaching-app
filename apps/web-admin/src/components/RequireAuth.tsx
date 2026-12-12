@@ -3,6 +3,7 @@ import { ShieldAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { errorMessage } from '../lib/errors';
+import { ChangePasswordPage } from '../pages/LoginPage';
 import { useSession } from '../lib/session';
 import { Alert, EmptyState, Spinner } from './ui';
 
@@ -33,12 +34,14 @@ export function RequireAuth({
     );
   }
   if (!session.data) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // A one-time password from the admin: nothing else opens until the person picks their own.
+  if (session.data.user.mustChangePassword) return <ChangePasswordPage />;
   if (permission && !session.data.permissions.includes(permission)) {
     return (
       <EmptyState
         icon={ShieldAlert}
         title="No access"
-        description="Your role does not include this page. Ask the owner if you need it."
+        description="Your role does not include this page. Ask your super admin if you need it."
       />
     );
   }

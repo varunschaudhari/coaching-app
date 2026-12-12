@@ -1,7 +1,7 @@
-import { formatIndianMobile, isStaffRole, normalizeIndianMobile } from '@coaching/types';
+import { isStaffRole, normalizeIndianMobile } from '@coaching/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BarChart3, CalendarCheck, IndianRupee, ShieldCheck } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { BarChart3, CalendarCheck, IndianRupee, KeyRound, ShieldCheck } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { BrandMark } from '../components/Layout';
 import { Alert, Button, Input } from '../components/ui';
@@ -9,9 +9,7 @@ import { api } from '../lib/api';
 import { useBranding } from '../lib/branding';
 import { errorMessage } from '../lib/errors';
 import { useT } from '../lib/i18n';
-import { meQueryKey, useSession } from '../lib/session';
-
-type Step = { name: 'phone' } | { name: 'code'; phone: string };
+import { meQueryKey, useSession, useSignOut } from '../lib/session';
 
 const HIGHLIGHTS = [
   { icon: CalendarCheck, text: 'Batches, timetable and attendance in one place' },
@@ -19,75 +17,9 @@ const HIGHLIGHTS = [
   { icon: BarChart3, text: 'Tests, ranks and reports parents can see' },
 ];
 
-export function LoginPage() {
-  const session = useSession();
-  const queryClient = useQueryClient();
-  const location = useLocation();
-  const t = useT();
+/** The two-column sign-in layout: brand panel on the left, the form on the right. */
+function AuthLayout({ children }: { children: ReactNode }) {
   const { branding, institute } = useBranding();
-  const [step, setStep] = useState<Step>({ name: 'phone' });
-  const [phoneInput, setPhoneInput] = useState('');
-  const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [resendIn, setResendIn] = useState(0);
-
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendIn]);
-
-  if (session.data) {
-    const from = (location.state as { from?: string } | null)?.from ?? '/';
-    return <Navigate to={from} replace />;
-  }
-
-  async function sendCode(phone: string) {
-    setBusy(true);
-    setError('');
-    try {
-      const res = await api.auth.requestOtp({ phone });
-      setStep({ name: 'code', phone });
-      setResendIn(res.retryAfterSeconds);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onPhoneSubmit(e: FormEvent) {
-    e.preventDefault();
-    const phone = normalizeIndianMobile(phoneInput);
-    if (!phone) {
-      setError('Enter a valid 10-digit mobile number.');
-      return;
-    }
-    await sendCode(phone);
-  }
-
-  async function onCodeSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (step.name !== 'code') return;
-    setBusy(true);
-    setError('');
-    try {
-      const res = await api.auth.verifyOtp({ phone: step.phone, code, password });
-      if (!isStaffRole(res.user.role)) {
-        await api.auth.logout();
-        setError('This site is for institute staff. Students and parents use the mobile app.');
-        return;
-      }
-      queryClient.setQueryData(meQueryKey, { user: res.user, permissions: res.permissions });
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 lg:flex lg:flex-col lg:justify-between lg:p-12">
@@ -122,7 +54,8 @@ export function LoginPage() {
           </ul>
         </div>
         <p className="relative flex items-center gap-2 text-xs text-brand-200/80">
-          <ShieldCheck className="size-4" /> Staff sign in with a one-time code and a password.
+          <ShieldCheck className="size-4" /> Accounts are added by your institute admin. Passwords
+          are stored encrypted.
         </p>
       </div>
 
@@ -132,90 +65,171 @@ export function LoginPage() {
             <BrandMark />
             <p className="font-semibold">{branding.appName}</p>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('auth.title')}</h1>
-          <p className="mt-1.5 text-sm text-slate-500">
-            {step.name === 'phone'
-              ? t('auth.subtitle')
-              : t('auth.codeSent', { phone: formatIndianMobile(step.phone) })}
-          </p>
-
-          {step.name === 'phone' ? (
-            <form className="mt-8 space-y-5" onSubmit={onPhoneSubmit}>
-              <Input
-                label={t('auth.mobile')}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="98765 43210"
-                prefix="+91"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                required
-                autoFocus
-              />
-              <Alert>{error || null}</Alert>
-              <Button type="submit" size="lg" className="w-full" loading={busy}>
-                {t('auth.sendCode')}
-              </Button>
-            </form>
-          ) : (
-            <form className="mt-8 space-y-5" onSubmit={onCodeSubmit}>
-              <Input
-                label={t('auth.code')}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
-                placeholder="••••••"
-                className="[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.5em]"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                required
-                autoFocus
-              />
-              <Input
-                label={t('auth.password')}
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <Alert>{error || null}</Alert>
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                loading={busy}
-                disabled={code.length !== 6}
-              >
-                {t('auth.signIn')}
-              </Button>
-              <div className="flex items-center justify-between text-sm">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
-                  onClick={() => {
-                    setStep({ name: 'phone' });
-                    setCode('');
-                    setError('');
-                  }}
-                >
-                  <ArrowLeft className="size-4" /> {t('auth.changeNumber')}
-                </button>
-                <button
-                  type="button"
-                  className="font-medium text-brand-600 hover:text-brand-700 disabled:text-slate-400"
-                  disabled={busy || resendIn > 0}
-                  onClick={() => sendCode(step.phone)}
-                >
-                  {resendIn > 0 ? t('auth.resendIn', { seconds: resendIn }) : t('auth.resend')}
-                </button>
-              </div>
-            </form>
-          )}
+          {children}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Mobile number and password. Nobody signs up here: the super admin adds every account and
+ * resets forgotten passwords.
+ */
+export function LoginPage() {
+  const session = useSession();
+  const queryClient = useQueryClient();
+  const location = useLocation();
+  const t = useT();
+  const [phoneInput, setPhoneInput] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (session.data) {
+    const from = (location.state as { from?: string } | null)?.from ?? '/';
+    return <Navigate to={from} replace />;
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const phone = normalizeIndianMobile(phoneInput);
+    if (!phone) {
+      setError('Enter a valid 10-digit mobile number.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.auth.login({ phone, password });
+      if (!isStaffRole(res.user.role)) {
+        await api.auth.logout();
+        setError('This site is for institute staff. Students and parents use the mobile app.');
+        return;
+      }
+      queryClient.setQueryData(meQueryKey, { user: res.user, permissions: res.permissions });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthLayout>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('auth.title')}</h1>
+      <p className="mt-1.5 text-sm text-slate-500">{t('auth.subtitle')}</p>
+      <form className="mt-8 space-y-5" onSubmit={onSubmit}>
+        <Input
+          label={t('auth.mobile')}
+          type="tel"
+          inputMode="tel"
+          autoComplete="username"
+          placeholder="98765 43210"
+          prefix="+91"
+          value={phoneInput}
+          onChange={(e) => setPhoneInput(e.target.value)}
+          required
+          autoFocus
+        />
+        <Input
+          label={t('auth.password')}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <Alert>{error || null}</Alert>
+        <Button type="submit" size="lg" className="w-full" loading={busy}>
+          {t('auth.signIn')}
+        </Button>
+        <p className="flex items-start gap-2 text-xs text-slate-500">
+          <KeyRound className="mt-0.5 size-3.5 shrink-0" />
+          {t('auth.forgot')}
+        </p>
+      </form>
+    </AuthLayout>
+  );
+}
+
+/** Shown in place of every page after signing in with a one-time password. */
+export function ChangePasswordPage() {
+  const session = useSession();
+  const queryClient = useQueryClient();
+  const signOut = useSignOut();
+  const t = useT();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (next !== again) {
+      setError(t('auth.newPassword.mismatch'));
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const me = await api.auth.changePassword({ currentPassword: current, newPassword: next });
+      queryClient.setQueryData(meQueryKey, me);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthLayout>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('auth.newPassword.title')}</h1>
+      <p className="mt-1.5 text-sm text-slate-500">{t('auth.newPassword.subtitle')}</p>
+      {session.data ? (
+        <p className="mt-4 text-sm font-medium text-slate-700">{session.data.user.name}</p>
+      ) : null}
+      <form className="mt-6 space-y-5" onSubmit={onSubmit}>
+        <Input
+          label={t('auth.password')}
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          required
+          autoFocus
+        />
+        <Input
+          label={t('auth.newPassword.new')}
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          hint={t('auth.newPassword.hint')}
+          required
+        />
+        <Input
+          label={t('auth.newPassword.confirm')}
+          type="password"
+          autoComplete="new-password"
+          value={again}
+          onChange={(e) => setAgain(e.target.value)}
+          required
+        />
+        <Alert>{error || null}</Alert>
+        <Button type="submit" size="lg" className="w-full" loading={busy}>
+          {t('auth.newPassword.save')}
+        </Button>
+        <button
+          type="button"
+          className="w-full text-center text-sm font-medium text-slate-500 hover:text-slate-800"
+          onClick={() => void signOut()}
+        >
+          {t('action.signOut')}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }

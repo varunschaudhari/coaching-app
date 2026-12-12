@@ -7,9 +7,8 @@ import {
   offlineFeeBodySchema,
   scholarshipBodySchema,
   scholarshipLoginBodySchema,
-  scholarshipOtpBodySchema,
+  addCandidateBodySchema,
   scholarshipPayVerifySchema,
-  scholarshipRegisterBodySchema,
   type Permission,
 } from '@coaching/types';
 import type { FastifyInstance, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
@@ -112,6 +111,33 @@ export function registerScholarshipRoutes(
     return { items: await scholarship.candidates(id, q) };
   });
 
+  /** Staff add each candidate; the response carries the access code for the test page once. */
+  app.post('/scholarships/:id/candidates', { preHandler: view }, async (request, reply) => {
+    const { id } = parseOrThrow(idParamSchema, request.params);
+    const body = parseOrThrow(addCandidateBodySchema, request.body);
+    const added = await scholarship.addCandidate(id, body);
+    await audit(
+      request,
+      'scholarship.candidate_add',
+      id,
+      `Added ${added.studentName} (${added.rollNo})`,
+    );
+    reply.code(201);
+    return added;
+  });
+
+  app.post('/scholarship-candidates/:id/access-code', { preHandler: view }, async (request) => {
+    const { id } = parseOrThrow(idParamSchema, request.params);
+    const out = await scholarship.resetAccessCode(id);
+    await audit(
+      request,
+      'scholarship.access_code',
+      id,
+      `New access code for ${out.studentName} (${out.rollNo})`,
+    );
+    return out;
+  });
+
   app.put('/scholarships/:id/marks', { preHandler: marks }, async (request) => {
     const { id } = parseOrThrow(idParamSchema, request.params);
     const body = parseOrThrow(candidateMarksBodySchema, request.body);
@@ -179,33 +205,16 @@ export function registerScholarshipRoutes(
     return scholarship.publicInfo(slug);
   });
 
-  app.post('/public/scholarships/:slug/otp', async (request) => {
-    const { slug } = parseOrThrow(slugParam, request.params);
-    const { phone } = parseOrThrow(scholarshipOtpBodySchema, request.body);
-    return scholarship.requestOtp(slug, phone, request.ip ?? null);
-  });
-
   app.post('/public/scholarships/:slug/session', async (request) => {
     const { slug } = parseOrThrow(slugParam, request.params);
     const body = parseOrThrow(scholarshipLoginBodySchema, request.body);
-    return scholarship.login(slug, body.phone, body.code);
+    return scholarship.login(slug, body.phone, body.code, request.ip ?? null);
   });
 
   app.get('/public/scholarships/:slug/me', async (request) => {
     const { slug } = parseOrThrow(slugParam, request.params);
     const t = await mineFor(request, slug);
     return { candidates: await scholarship.mine(t) };
-  });
-
-  app.post('/public/scholarships/:slug/candidates', async (request, reply) => {
-    const { slug } = parseOrThrow(slugParam, request.params);
-    const t = await mineFor(request, slug);
-    const body = parseOrThrow(scholarshipRegisterBodySchema, request.body);
-    const out = body.website
-      ? { candidateId: 0, already: true }
-      : await scholarship.register(t, body);
-    reply.code(out.already ? 200 : 201);
-    return { candidateId: out.candidateId, candidates: await scholarship.mine(t) };
   });
 
   app.post('/public/scholarships/:slug/candidates/:id/pay', async (request, reply) => {

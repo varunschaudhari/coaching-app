@@ -56,7 +56,7 @@ describeDb('Parent-teacher meetings', () => {
     a = await seedAcademics(t);
     maths = await t.newUser('Meera Iyer', '+919866666666', 'teacher');
     const admit = (name: string, phone: string, guardianPhone: string) =>
-      t.ok<Student>('frontDesk', 'POST', '/admissions', {
+      t.ok<Student>('superAdmin', 'POST', '/admissions', {
         student: { name, phone },
         guardians: [{ name: `${name} parent`, phone: guardianPhone, relation: 'mother' }],
         batchIds: [a.batch.id],

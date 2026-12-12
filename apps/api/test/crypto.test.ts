@@ -1,26 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
-  generateOtp,
+  burnPasswordCheck,
+  generateOneTimePassword,
   generateSessionToken,
-  hashOtp,
   hashPassword,
   hashSessionToken,
-  verifyOtpHash,
   verifyPassword,
 } from '../src/auth/crypto';
 
 describe('auth crypto', () => {
-  it('generates 6-digit codes', () => {
-    for (let i = 0; i < 200; i++) expect(generateOtp()).toMatch(/^\d{6}$/);
+  it('makes readable one-time passwords with no look-alike characters', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const pw = generateOneTimePassword();
+      expect(pw).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+      expect(pw).not.toMatch(/[01ilo]/);
+      seen.add(pw);
+    }
+    expect(seen.size).toBe(300);
   });
 
-  it('binds an OTP hash to the phone and secret', () => {
-    const hash = hashOtp('secret', '+919876543210', '123456');
-    expect(verifyOtpHash('secret', '+919876543210', '123456', hash)).toBe(true);
-    expect(verifyOtpHash('secret', '+919876543210', '123457', hash)).toBe(false);
-    expect(verifyOtpHash('secret', '+919876543211', '123456', hash)).toBe(false);
-    expect(verifyOtpHash('other', '+919876543210', '123456', hash)).toBe(false);
-    expect(verifyOtpHash('secret', '+919876543210', '123456', 'not-hex')).toBe(false);
+  it('runs a throwaway password check without failing', async () => {
+    await expect(burnPasswordCheck('anything')).resolves.toBeUndefined();
   });
 
   it('hashes and verifies passwords with a random salt', async () => {

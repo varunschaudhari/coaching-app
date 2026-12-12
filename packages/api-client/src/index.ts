@@ -3,16 +3,17 @@ import {
   listUsersResponseSchema,
   meResponseSchema,
   publicUserSchema,
-  requestOtpResponseSchema,
   sessionResponseSchema,
+  userWithPasswordResponseSchema,
+  type ChangePasswordBody,
   type CreateUserBody,
   type ListUsersResponse,
+  type LoginBody,
   type MeResponse,
   type PublicUser,
-  type RequestOtpBody,
-  type RequestOtpResponse,
   type SessionResponse,
-  type VerifyOtpBody,
+  type UpdateUserBody,
+  type UserWithPasswordResponse,
 } from '@coaching/types';
 import type { z } from 'zod';
 
@@ -134,10 +135,12 @@ export function createApiClient(options: ApiClientOptions) {
     },
     health: () => request('GET', '/health', null),
     auth: {
-      requestOtp: (body: RequestOtpBody): Promise<RequestOtpResponse> =>
-        request('POST', '/auth/otp/request', requestOtpResponseSchema, body),
-      verifyOtp: (body: VerifyOtpBody): Promise<SessionResponse> =>
-        request('POST', '/auth/otp/verify', sessionResponseSchema, body),
+      /** Mobile number and password. Everyone signs in this way; accounts are made by an admin. */
+      login: (body: LoginBody): Promise<SessionResponse> =>
+        request('POST', '/auth/login', sessionResponseSchema, body),
+      /** Swaps the current password (or a one-time one) for a new one of the user's choosing. */
+      changePassword: (body: ChangePasswordBody): Promise<MeResponse> =>
+        request('POST', '/auth/password', meResponseSchema, body),
       me: (): Promise<MeResponse> => request('GET', '/auth/me', meResponseSchema),
       logout: async (): Promise<void> => {
         await request('POST', '/auth/logout', null, {});
@@ -145,8 +148,17 @@ export function createApiClient(options: ApiClientOptions) {
     },
     users: {
       list: (): Promise<ListUsersResponse> => request('GET', '/users', listUsersResponseSchema),
-      create: (body: CreateUserBody): Promise<PublicUser> =>
-        request('POST', '/users', publicUserSchema, body),
+      get: (id: number): Promise<PublicUser> => request('GET', `/users/${id}`, publicUserSchema),
+      /** Adds a staff account; the one-time password in the response is shown to the admin once. */
+      create: (body: CreateUserBody): Promise<UserWithPasswordResponse> =>
+        request('POST', '/users', userWithPasswordResponseSchema, body),
+      update: (id: number, body: UpdateUserBody): Promise<PublicUser> =>
+        request('PATCH', `/users/${id}`, publicUserSchema, body),
+      resetPassword: (id: number): Promise<UserWithPasswordResponse> =>
+        request('POST', `/users/${id}/reset-password`, userWithPasswordResponseSchema, {}),
+      signOut: async (id: number): Promise<void> => {
+        await request('POST', `/users/${id}/sign-out`, null, {});
+      },
     },
   };
 }
