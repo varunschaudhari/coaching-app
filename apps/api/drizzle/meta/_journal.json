@@ -43,6 +43,13 @@
       "when": 1797069153957,
       "tag": "0005_attendance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797069700622,
+      "tag": "0006_exams",
+      "breakpoints": true
     }
   ]
 }

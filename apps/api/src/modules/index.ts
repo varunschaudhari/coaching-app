@@ -7,6 +7,8 @@ import { registerAdmissionsRoutes } from './admissions/routes';
 import { AdmissionsService } from './admissions/service';
 import { registerAttendanceRoutes } from './attendance/routes';
 import { AttendanceService } from './attendance/service';
+import { registerExamsRoutes } from './exams/routes';
+import { ExamsService } from './exams/service';
 import { registerFeesRoutes } from './fees/routes';
 import { FeesService } from './fees/service';
 import { registerSystemRoutes } from './system/routes';
@@ -17,6 +19,7 @@ export interface Modules {
   admissions: AdmissionsService;
   fees: FeesService;
   attendance: AttendanceService;
+  exams: ExamsService;
 }
 
 const cache = new WeakMap<Services, Modules>();
@@ -32,7 +35,8 @@ export function modulesFor(s: Services): Modules {
     academics.studentCounts = (ids) => admissions.studentCounts(ids);
     const fees = new FeesService(s, admissions);
     const attendance = new AttendanceService(s, academics, admissions);
-    m = { academics, admissions, fees, attendance };
+    const exams = new ExamsService(s, admissions, attendance);
+    m = { academics, admissions, fees, attendance, exams };
     cache.set(s, m);
   }
   return m;
@@ -49,6 +53,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerAdmissionsRoutes(app, s, m.admissions, m.academics);
   registerFeesRoutes(app, s, m.fees);
   registerAttendanceRoutes(app, s, m.attendance, m.admissions);
+  registerExamsRoutes(app, s, m.exams, m.attendance, m.admissions);
 }
 
 export function registerModuleJobs(s: Services) {
@@ -77,6 +82,10 @@ export function registerModuleJobs(s: Services) {
   });
   // Close online orders that were never paid.
   s.jobs.daily('fees.expire-orders', 2, () => m.fees.expireStaleOrders());
+  // Online tests: submit attempts whose time ran out, on every run.
+  s.jobs.schedule('tests.close-attempts', async () => {
+    await m.exams.closeExpiredAttempts();
+  });
   // Evening nudge to teachers who have not marked today's classes.
   s.jobs.daily('attendance.unmarked', 19, async (today) => {
     if (!(await s.settings.get('attendance')).unmarkedReminder) return;
