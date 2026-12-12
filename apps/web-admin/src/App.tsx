@@ -15,6 +15,12 @@ const AcademicsPage = lazy(() =>
 const AdmissionPage = lazy(() =>
   import('./pages/AdmissionPage').then((m) => ({ default: m.AdmissionPage })),
 );
+const AttendancePage = lazy(() =>
+  import('./pages/AttendancePage').then((m) => ({ default: m.AttendancePage })),
+);
+const MarkAttendancePage = lazy(() =>
+  import('./pages/AttendancePage').then((m) => ({ default: m.MarkAttendancePage })),
+);
 const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
 const BatchesPage = lazy(() =>
   import('./pages/BatchesPage').then((m) => ({ default: m.BatchesPage })),
@@ -58,6 +64,8 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'academics', element: <AcademicsPage />, permission: 'batches.manage' },
   { path: 'batches', element: <BatchesPage />, permission: 'timetable.read' },
   { path: 'timetable', element: <TimetablePage />, permission: 'timetable.read' },
+  { path: 'attendance', element: <AttendancePage />, permission: 'attendance.mark' },
+  { path: 'attendance/:sessionId', element: <MarkAttendancePage />, permission: 'attendance.mark' },
   { path: 'users', element: <UsersPage />, permission: 'users.read' },
   { path: 'settings', element: <SettingsPage />, permission: 'settings.manage' },
   { path: 'audit', element: <AuditPage />, permission: 'audit.read' },

@@ -18,7 +18,7 @@ import {
   studentUpdateBodySchema,
   type EnquiryStatus,
 } from '@coaching/types';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../../auth/guard';
@@ -526,20 +526,7 @@ export function registerAdmissionsRoutes(
         !request.auth!.permissions.includes('batches.manage')
       )
         forbidden();
-      const rows = await db
-        .select({ id: students.id, name: students.name, admissionNo: students.admissionNo })
-        .from(enrollments)
-        .innerJoin(students, eq(students.id, enrollments.studentId))
-        .where(
-          and(
-            eq(enrollments.batchId, session.batchId),
-            eq(students.status, 'active'),
-            sql`${enrollments.startsOn} <= ${session.date}`,
-            sql`(${enrollments.endsOn} is null or ${enrollments.endsOn} >= ${session.date})`,
-            inArray(enrollments.status, ['active', 'completed', 'dropped']),
-          ),
-        )
-        .orderBy(students.name);
+      const rows = await admissions.rosterFor(session.batchId, session.date);
       const demos = await db
         .select({ id: demoBookings.id, name: enquiries.studentName, status: demoBookings.status })
         .from(demoBookings)

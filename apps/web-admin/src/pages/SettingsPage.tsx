@@ -359,7 +359,7 @@ export function SettingsPage() {
               settingsKey="attendance"
               initial={s.attendance}
               title="Attendance"
-              description="Absent alerts and the low-attendance warning."
+              description="Absent alerts, corrections and the low-attendance warning."
             >
               {(v, set) => (
                 <div className="space-y-5">
@@ -377,6 +377,22 @@ export function SettingsPage() {
                     value={v.lowAttendancePercent}
                     onChange={(e) => set({ lowAttendancePercent: Number(e.target.value) })}
                     className="max-w-xs"
+                  />
+                  <Input
+                    label="Teachers can correct attendance for (days)"
+                    hint="After this, only the owner can change it."
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={v.editWindowDays}
+                    onChange={(e) => set({ editWindowDays: Number(e.target.value) })}
+                    className="max-w-xs"
+                  />
+                  <Toggle
+                    checked={v.unmarkedReminder}
+                    onChange={(unmarkedReminder) => set({ unmarkedReminder })}
+                    label="Remind teachers at 7 pm about unmarked classes"
+                    description="A push to teachers whose classes today have no attendance yet."
                   />
                 </div>
               )}

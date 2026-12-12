@@ -63,6 +63,10 @@ export const attendanceSettingsSchema = z.object({
   absentAlerts: z.boolean().default(true),
   /** Students under this percent in the last 30 days are flagged in reports. */
   lowAttendancePercent: z.number().min(0).max(100).default(75),
+  /** Teachers can change attendance for this many days after the class; owners any time. */
+  editWindowDays: z.number().int().min(0).max(60).default(3),
+  /** Evening nudge to teachers who have not marked today's classes. */
+  unmarkedReminder: z.boolean().default(true),
 });
 
 export const notificationSettingsSchema = z.object({

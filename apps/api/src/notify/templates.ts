@@ -36,6 +36,12 @@ export const TEMPLATES = {
     text: '{student} was absent for {subject} on {date}. Please contact the institute if this is unexpected. - {institute}',
     whatsapp: 'attendance_absent',
   },
+  'attendance.unmarked': {
+    title: 'Attendance not marked',
+    params: ['count'],
+    text: '{count} of your classes today have no attendance yet. Please mark it in the app.',
+    whatsapp: 'attendance_unmarked',
+  },
   'class.cancelled': {
     title: 'Class cancelled',
     params: ['batch', 'subject', 'date', 'time'],

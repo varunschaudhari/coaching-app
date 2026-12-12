@@ -1,3 +1,4 @@
+import { StudentAttendanceCard } from '../components/attendance';
 import { StudentFeesCard } from '../components/fees';
 import {
   GENDERS,
@@ -344,6 +345,8 @@ export function StudentPage() {
           {canSeeFees ? (
             <StudentFeesCard studentId={s.id} studentName={s.name} active={s.status === 'active'} />
           ) : null}
+
+          <StudentAttendanceCard studentId={s.id} />
 
           <Card title="Details">
             <DescriptionList

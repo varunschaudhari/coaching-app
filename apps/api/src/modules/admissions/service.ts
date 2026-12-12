@@ -121,6 +121,24 @@ export class AdmissionsService {
     return [];
   }
 
+  /** Students in a batch on a given date, including any who have since left it. */
+  async rosterFor(batchId: number, date: string) {
+    return this.db
+      .select({ id: students.id, name: students.name, admissionNo: students.admissionNo })
+      .from(enrollments)
+      .innerJoin(students, eq(students.id, enrollments.studentId))
+      .where(
+        and(
+          eq(enrollments.batchId, batchId),
+          eq(students.status, 'active'),
+          sql`${enrollments.startsOn} <= ${date}`,
+          sql`(${enrollments.endsOn} is null or ${enrollments.endsOn} >= ${date})`,
+          inArray(enrollments.status, ['active', 'completed', 'dropped']),
+        ),
+      )
+      .orderBy(students.name);
+  }
+
   async myBatchIds(userId: number, role: string, onlyBatchId?: number): Promise<number[]> {
     const ids = await this.myStudentIds(userId, role);
     if (!ids.length) return [];
