@@ -44,6 +44,8 @@ export const hi: Dictionary = {
   'nav.tests': 'टेस्ट',
   'nav.homework': 'गृहकार्य',
   'nav.liveClasses': 'लाइव कक्षाएं',
+  'nav.papers': 'प्रश्नपत्र बनाएं',
+  'nav.chapters': 'अध्याय विश्लेषण',
   'nav.materials': 'अध्ययन सामग्री',
   'nav.doubts': 'शंकाएं',
   'nav.fees': 'फीस',

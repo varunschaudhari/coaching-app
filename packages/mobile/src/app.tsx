@@ -23,6 +23,7 @@ import { MoreScreen, type MoreLink } from './screens/More';
 import { NoticesScreen, useNotices } from './screens/Notices';
 import { SyllabusScreen } from './screens/Syllabus';
 import { MarkAttendanceScreen, TeacherSyllabusScreen, TodayScreen } from './screens/Teacher';
+import { PracticeScreen } from './screens/Practice';
 import { TestsScreen } from './screens/Tests';
 import { TimetableScreen } from './screens/Timetable';
 
@@ -36,6 +37,7 @@ const SCREENS: Record<string, { title: string; render: () => ReactNode }> = {
   notices: { title: 'Notices', render: () => <NoticesScreen /> },
   library: { title: 'Study material', render: () => <LibraryScreen /> },
   doubts: { title: 'Doubts', render: () => <MyDoubtsScreen /> },
+  practice: { title: 'Practice', render: () => <PracticeScreen /> },
 };
 
 function Home({ role, tabKeys }: { role: AppRole; tabKeys: string[] }) {
@@ -71,6 +73,11 @@ function useTabs(role: AppRole): Tab[] {
       label: 'Study material',
       icon: 'folder-open-outline',
       render: () => <LibraryScreen />,
+    };
+    const practiceLink: MoreLink = {
+      label: 'Practice',
+      icon: 'barbell-outline',
+      render: () => <PracticeScreen />,
     };
     const doubtsLink: MoreLink = {
       label: 'Doubts',
@@ -162,6 +169,7 @@ function useTabs(role: AppRole): Tab[] {
         },
         more([
           libraryLink,
+          practiceLink,
           doubtsLink,
           {
             label: 'Attendance',
@@ -206,6 +214,7 @@ function useTabs(role: AppRole): Tab[] {
       },
       more([
         libraryLink,
+        practiceLink,
         doubtsLink,
         { label: 'Timetable', icon: 'calendar-outline', render: () => <TimetableScreen /> },
         { label: 'Homework', icon: 'book-outline', render: () => <MyHomeworkScreen /> },

@@ -6,6 +6,8 @@ import {
   CalendarCheck,
   ListChecks,
   Video,
+  Target,
+  Wand2,
   FolderOpen,
   MessageCircleQuestion,
   Megaphone,
@@ -82,6 +84,7 @@ export const NAV: NavGroup[] = [
       { to: '/live', label: 'nav.liveClasses', icon: Video, permission: 'attendance.mark' },
       { to: '/tests', label: 'nav.tests', icon: ClipboardList, permission: 'tests.manage' },
       { to: '/questions', label: 'nav.questions', icon: Library, permission: 'tests.manage' },
+      { to: '/papers', label: 'nav.papers', icon: Wand2, permission: 'tests.manage' },
       {
         to: '/homework',
         label: 'nav.homework',
@@ -110,7 +113,10 @@ export const NAV: NavGroup[] = [
   },
   {
     label: 'nav.insights',
-    items: [{ to: '/reports', label: 'nav.reports', icon: BarChart3, permission: 'reports.view' }],
+    items: [
+      { to: '/reports', label: 'nav.reports', icon: BarChart3, permission: 'reports.view' },
+      { to: '/chapters', label: 'nav.chapters', icon: Target, permission: 'tests.manage' },
+    ],
   },
   {
     label: 'nav.admin',

@@ -64,6 +64,8 @@ export const en = {
   'nav.audit': 'Audit log',
   'nav.learning': 'Learning',
   'nav.liveClasses': 'Live classes',
+  'nav.papers': 'Paper generator',
+  'nav.chapters': 'Chapter analysis',
   'nav.materials': 'Study material',
   'nav.doubts': 'Doubts',
   'nav.payroll': 'Payroll',

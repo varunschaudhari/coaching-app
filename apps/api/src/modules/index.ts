@@ -25,6 +25,8 @@ import { registerLibraryRoutes } from './library/routes';
 import { LibraryService } from './library/service';
 import { registerLiveRoutes } from './live/routes';
 import { LiveService } from './live/service';
+import { registerPracticeRoutes } from './practice/routes';
+import { PracticeService } from './practice/service';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
@@ -41,6 +43,7 @@ export interface Modules {
   library: LibraryService;
   doubts: DoubtsService;
   live: LiveService;
+  practice: PracticeService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -66,6 +69,7 @@ export function modulesFor(s: Services): Modules {
     const library = new LibraryService(s, admissions, attendance, files);
     const doubts = new DoubtsService(s, admissions, attendance, files);
     const live = new LiveService(s, academics, admissions, attendance, library);
+    const practice = new PracticeService(s, exams, admissions, attendance);
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -81,6 +85,7 @@ export function modulesFor(s: Services): Modules {
       library,
       doubts,
       live,
+      practice,
       dashboard,
       reports,
     };
@@ -105,6 +110,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerHomeworkRoutes(app, s, m.homework, m.syllabus, m.notices, m.admissions);
   registerLibraryRoutes(app, s, m.library, m.doubts);
   registerLiveRoutes(app, s, m.live);
+  registerPracticeRoutes(app, s, m.practice, m.attendance, m.admissions);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
