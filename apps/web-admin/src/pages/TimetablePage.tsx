@@ -25,6 +25,7 @@ import {
   Plus,
   Trash2,
   User,
+  UsersRound,
   XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
@@ -33,6 +34,7 @@ import {
   Alert,
   Badge,
   Button,
+  ButtonLink,
   Card,
   Checkbox,
   ConfirmDialog,
@@ -499,6 +501,11 @@ function SessionModal({ session: s, onClose }: { session: ClassSession; onClose:
               <Button icon={CheckCircle2} onClick={() => setMode('complete')}>
                 {s.status === 'completed' ? 'Change topic' : 'Mark as taken'}
               </Button>
+            ) : null}
+            {s.status !== 'cancelled' && past && (canManage || isMine) ? (
+              <ButtonLink to={`/attendance/${s.id}`} variant="secondary" icon={UsersRound}>
+                Attendance
+              </ButtonLink>
             ) : null}
             {s.status === 'scheduled' && canManage ? (
               <>
