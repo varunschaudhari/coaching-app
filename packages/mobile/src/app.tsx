@@ -19,6 +19,7 @@ import { FamilyHomeScreen } from './screens/Home';
 import { MyHomeworkScreen, TeacherHomeworkScreen } from './screens/Homework';
 import { LibraryScreen } from './screens/Library';
 import { LoginScreen } from './screens/Login';
+import { LeaderboardScreen } from './screens/Leaderboard';
 import { TeacherPayScreen } from './screens/Pay';
 import { MoreScreen, type MoreLink } from './screens/More';
 import { NoticesScreen, useNotices } from './screens/Notices';
@@ -79,6 +80,11 @@ function useTabs(role: AppRole): Tab[] {
       label: 'Practice',
       icon: 'barbell-outline',
       render: () => <PracticeScreen />,
+    };
+    const leaderboardLink: MoreLink = {
+      label: 'Leaderboard and badges',
+      icon: 'trophy-outline',
+      render: () => <LeaderboardScreen />,
     };
     const doubtsLink: MoreLink = {
       label: 'Doubts',
@@ -172,6 +178,7 @@ function useTabs(role: AppRole): Tab[] {
         more([
           libraryLink,
           practiceLink,
+          leaderboardLink,
           doubtsLink,
           {
             label: 'Attendance',
@@ -217,6 +224,7 @@ function useTabs(role: AppRole): Tab[] {
       more([
         libraryLink,
         practiceLink,
+        leaderboardLink,
         doubtsLink,
         { label: 'Timetable', icon: 'calendar-outline', render: () => <TimetableScreen /> },
         { label: 'Homework', icon: 'book-outline', render: () => <MyHomeworkScreen /> },

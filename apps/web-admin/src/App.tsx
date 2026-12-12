@@ -49,6 +49,9 @@ const ReportCardPage = lazy(() =>
 const RefundsPage = lazy(() =>
   import('./pages/FeesPage').then((m) => ({ default: m.RefundsPage })),
 );
+const LeaderboardPage = lazy(() =>
+  import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })),
+);
 const PayrollPage = lazy(() =>
   import('./pages/PayrollPage').then((m) => ({ default: m.PayrollPage })),
 );
@@ -125,6 +128,7 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'fees', element: <FeesPage />, permission: 'fees.collect' },
   { path: 'refunds', element: <RefundsPage />, permission: 'fees.collect' },
   { path: 'payroll', element: <PayrollPage />, permission: 'payroll.manage' },
+  { path: 'leaderboard', element: <LeaderboardPage />, permission: 'users.read' },
   { path: 'payroll/:id', element: <PayrollRunPage />, permission: 'payroll.manage' },
   { path: 'academics', element: <AcademicsPage />, permission: 'batches.manage' },
   { path: 'batches', element: <BatchesPage />, permission: 'timetable.read' },

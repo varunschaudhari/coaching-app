@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { engagementSettingsSchema } from './engagement';
 import { isValidGstin } from './gst';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #4f46e5');
@@ -90,6 +91,7 @@ export const SETTINGS_SCHEMAS = {
   fees: feeSettingsSchema,
   attendance: attendanceSettingsSchema,
   notifications: notificationSettingsSchema,
+  engagement: engagementSettingsSchema,
 } as const;
 
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;

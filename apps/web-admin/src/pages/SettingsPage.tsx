@@ -2,7 +2,16 @@ import { coverage, LOCALE_LABELS, LOCALES } from '@coaching/i18n';
 import { buildPalette, SHADES } from '@coaching/theme';
 import type { JobSummary, Settings, SettingsKey } from '@coaching/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Palette, Receipt, Bell, CalendarCheck, Server, Languages } from 'lucide-react';
+import {
+  Building2,
+  Palette,
+  Receipt,
+  Bell,
+  CalendarCheck,
+  Server,
+  Languages,
+  Trophy,
+} from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
@@ -29,6 +38,7 @@ const TABS = [
   { key: 'branding', label: 'Branding', icon: Palette },
   { key: 'fees', label: 'Fees & GST', icon: Receipt },
   { key: 'attendance', label: 'Attendance', icon: CalendarCheck },
+  { key: 'engagement', label: 'Leaderboards', icon: Trophy },
   { key: 'notifications', label: 'Messages', icon: Bell },
   { key: 'languages', label: 'Languages', icon: Languages },
   { key: 'system', label: 'System', icon: Server },
@@ -429,6 +439,40 @@ export function SettingsPage() {
                     onChange={(e) => set({ liveReminderMinutes: Number(e.target.value) })}
                     className="max-w-xs"
                   />
+                </div>
+              )}
+            </SettingsForm>
+          ) : tab === 'engagement' ? (
+            <SettingsForm
+              key="engagement"
+              settingsKey="engagement"
+              initial={s.engagement}
+              title="Leaderboards and badges"
+              description="Weekly points for classes, homework, practice and tests."
+            >
+              {(v, set) => (
+                <div className="space-y-5">
+                  <Toggle
+                    checked={v.leaderboards}
+                    onChange={(leaderboards) => set({ leaderboards })}
+                    label="Show leaderboards to students and parents"
+                    description="They see the top 10 of the batch and their own place. Staff always see the full board."
+                  />
+                  <Toggle
+                    checked={v.crossBatch}
+                    onChange={(crossBatch) => set({ crossBatch })}
+                    label="Also rank across all batches of a course"
+                    description="Useful when one course runs in several batches."
+                  />
+                  <Toggle
+                    checked={v.badgeAlerts}
+                    onChange={(badgeAlerts) => set({ badgeAlerts })}
+                    label="Tell the family when a badge is earned"
+                    description="A push to the student and their parents."
+                  />
+                  <p className="text-xs text-slate-500">
+                    Parents can hide their child's name from classmates in the parent app.
+                  </p>
                 </div>
               )}
             </SettingsForm>

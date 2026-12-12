@@ -25,6 +25,8 @@ import { registerLibraryRoutes } from './library/routes';
 import { LibraryService } from './library/service';
 import { registerLiveRoutes } from './live/routes';
 import { LiveService } from './live/service';
+import { registerEngagementRoutes } from './engagement/routes';
+import { EngagementService } from './engagement/service';
 import { registerPayrollRoutes } from './payroll/routes';
 import { PayrollService } from './payroll/service';
 import { registerPracticeRoutes } from './practice/routes';
@@ -50,6 +52,7 @@ export interface Modules {
   practice: PracticeService;
   scholarship: ScholarshipService;
   payroll: PayrollService;
+  engagement: EngagementService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -82,6 +85,7 @@ export function modulesFor(s: Services): Modules {
       scholarship.awardFor(studentId, candidateId);
     fees.otherOrders.push({ complete: (o, p) => scholarship.completeOnline(o, p) });
     const payroll = new PayrollService(s);
+    const engagement = new EngagementService(s, admissions);
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -100,6 +104,7 @@ export function modulesFor(s: Services): Modules {
       practice,
       scholarship,
       payroll,
+      engagement,
       dashboard,
       reports,
     };
@@ -127,6 +132,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerPracticeRoutes(app, s, m.practice, m.attendance, m.admissions);
   registerScholarshipRoutes(app, s, m.scholarship);
   registerPayrollRoutes(app, s, m.payroll);
+  registerEngagementRoutes(app, s, m.engagement, m.admissions, m.attendance);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
@@ -174,6 +180,10 @@ export function registerModuleJobs(s: Services) {
   // Uploads that were never attached to homework, a submission or a notice.
   s.jobs.daily('files.clean-orphans', 3, async () => {
     await m.files.cleanOrphans();
+  });
+  // Points and badges: rebuild the last month (corrections included) and give new badges.
+  s.jobs.daily('engagement.sync', 1, async () => {
+    await m.engagement.dailySync();
   });
   // Evening nudge to teachers who have not marked today's classes.
   s.jobs.daily('attendance.unmarked', 19, async (today) => {

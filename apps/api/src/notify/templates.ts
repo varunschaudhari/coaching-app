@@ -144,6 +144,12 @@ export const TEMPLATES = {
     text: 'Your payslip for {month} is ready. Net pay {amount}.',
     whatsapp: 'payslip_ready',
   },
+  'badge.earned': {
+    title: 'New badge',
+    params: ['student', 'badge', 'reason'],
+    text: '{student} earned the {badge} badge: {reason}.',
+    whatsapp: 'badge_earned',
+  },
 } as const satisfies Record<string, TemplateDef>;
 
 export type TemplateKey = keyof typeof TEMPLATES;
