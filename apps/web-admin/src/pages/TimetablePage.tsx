@@ -370,7 +370,7 @@ function WeekView({
                               </span>
                               <span className="block text-xs text-slate-500">
                                 {formatTime(s.startTime)}–{formatTime(s.endTime)} · {s.teacherName}
-                                {s.roomName ? ` · ${s.roomName}` : ''}
+                                {s.live ? ' · Online' : s.roomName ? ` · ${s.roomName}` : ''}
                               </span>
                             </span>
                             <StatusBadge status={s.status} />
@@ -444,7 +444,7 @@ function SessionBlock({
       <p className="truncate text-[11px] opacity-80">{s.batchName}</p>
       <p className="truncate text-[11px] opacity-70">
         {formatTime(s.startTime)} · {s.teacherName.split(' ')[0]}
-        {s.roomName ? ` · ${s.roomName}` : ''}
+        {s.live ? ' · Online' : s.roomName ? ` · ${s.roomName}` : ''}
       </p>
     </button>
   );

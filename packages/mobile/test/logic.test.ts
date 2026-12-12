@@ -14,6 +14,7 @@ import {
   homeworkState,
   initials,
   isAnswered,
+  liveJoinState,
   nextClass,
   openInstalments,
   paperSummary,
@@ -284,5 +285,28 @@ describe('initials', () => {
     expect(initials('Aarav Kumar Sharma')).toBe('AS');
     expect(initials('  priya ')).toBe('P');
     expect(initials('')).toBe('');
+  });
+});
+
+describe('liveJoinState', () => {
+  const s = {
+    date: '2026-12-12',
+    startTime: '16:00',
+    endTime: '17:00',
+    status: 'scheduled' as const,
+  };
+  it('opens a few minutes before the start and closes at the end', () => {
+    expect(liveJoinState(s, '2026-12-12', '15:30')).toEqual({ state: 'soon', opensAt: '15:45' });
+    expect(liveJoinState(s, '2026-12-12', '15:45').state).toBe('open');
+    expect(liveJoinState(s, '2026-12-12', '16:40').state).toBe('open');
+    expect(liveJoinState(s, '2026-12-12', '17:00').state).toBe('over');
+  });
+  it('handles other days, cancelled classes and an early start', () => {
+    expect(liveJoinState(s, '2026-12-11', '20:00').state).toBe('later');
+    expect(liveJoinState(s, '2026-12-13', '09:00').state).toBe('over');
+    expect(liveJoinState({ ...s, status: 'cancelled' }, '2026-12-12', '16:10').state).toBe('over');
+    expect(liveJoinState({ ...s, startTime: '00:05' }, '2026-12-12', '00:00', 15).opensAt).toBe(
+      '00:00',
+    );
   });
 });

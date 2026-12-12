@@ -394,6 +394,41 @@ export function SettingsPage() {
                     label="Remind teachers at 7 pm about unmarked classes"
                     description="A push to teachers whose classes today have no attendance yet."
                   />
+                  <div className="border-t border-slate-100 pt-5">
+                    <p className="text-sm font-semibold text-slate-900">Live classes</p>
+                    <p className="mt-0.5 text-sm text-slate-500">
+                      For classes held on Zoom, Google Meet or YouTube Live.
+                    </p>
+                  </div>
+                  <Input
+                    label="Students can join (minutes before the start)"
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={v.liveJoinMinutesBefore}
+                    onChange={(e) => set({ liveJoinMinutesBefore: Number(e.target.value) })}
+                    className="max-w-xs"
+                  />
+                  <Input
+                    label="Joining counts as late after (minutes)"
+                    hint="Used when attendance is filled from who joined."
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={v.liveLateAfterMinutes}
+                    onChange={(e) => set({ liveLateAfterMinutes: Number(e.target.value) })}
+                    className="max-w-xs"
+                  />
+                  <Input
+                    label="Remind students (minutes before the start)"
+                    hint="A push to the batch with a Join button. 0 turns it off."
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={v.liveReminderMinutes}
+                    onChange={(e) => set({ liveReminderMinutes: Number(e.target.value) })}
+                    className="max-w-xs"
+                  />
                 </div>
               )}
             </SettingsForm>

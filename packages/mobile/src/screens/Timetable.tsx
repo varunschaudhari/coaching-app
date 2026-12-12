@@ -13,6 +13,7 @@ import {
 } from '../logic';
 import { ink, radius, space, useTheme } from '../theme';
 import { Badge, Card, Empty, ErrorNote, Icon, Row, Screen, Skeleton, T } from '../ui';
+import { LiveJoinButton } from './Live';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -58,8 +59,18 @@ export function SessionCard({
             </T>
           ) : null}
         </View>
-        {right ?? (cancelled ? <Badge label="Cancelled" tone="bad" /> : null)}
+        {right ??
+          (cancelled ? (
+            <Badge label="Cancelled" tone="bad" />
+          ) : s.live ? (
+            <Badge label="Online" tone="info" />
+          ) : null)}
       </View>
+      {s.live && !cancelled ? (
+        <View style={{ paddingHorizontal: space.md, paddingBottom: space.md }}>
+          <LiveJoinButton session={s} compact />
+        </View>
+      ) : null}
     </Card>
   );
 }

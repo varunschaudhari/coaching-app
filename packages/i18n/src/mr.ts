@@ -43,6 +43,7 @@ export const mr: Dictionary = {
   'nav.syllabus': 'अभ्यासक्रम',
   'nav.tests': 'चाचण्या',
   'nav.homework': 'गृहपाठ',
+  'nav.liveClasses': 'लाइव्ह तासिका',
   'nav.materials': 'अभ्यास साहित्य',
   'nav.doubts': 'शंका',
   'nav.fees': 'फी',
