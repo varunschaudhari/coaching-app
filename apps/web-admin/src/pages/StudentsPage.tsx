@@ -1,4 +1,5 @@
 import { StudentAttendanceCard } from '../components/attendance';
+import { StudentTestsCard } from '../components/StudentTestsCard';
 import { StudentFeesCard } from '../components/fees';
 import {
   GENDERS,
@@ -347,6 +348,7 @@ export function StudentPage() {
           ) : null}
 
           <StudentAttendanceCard studentId={s.id} />
+          <StudentTestsCard studentId={s.id} />
 
           <Card title="Details">
             <DescriptionList

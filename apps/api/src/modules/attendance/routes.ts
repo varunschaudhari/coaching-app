@@ -25,6 +25,38 @@ function csv(value: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+/**
+ * Who may see one student's records: staff with users.read see anyone, teachers the students
+ * in batches they teach, and students and parents only their own.
+ */
+export async function checkStudentAccess(
+  request: FastifyRequest,
+  s: Services,
+  attendance: AttendanceService,
+  admissions: AdmissionsService,
+  studentId: number,
+) {
+  if (can(request, 'users.read')) return;
+  const me = actor(request);
+  if (me.role === 'teacher') {
+    const batchIds = await attendance.teacherBatchIds(me.id);
+    const [row] = batchIds.length
+      ? await s.db
+          .select({ n: sql<number>`count(*)` })
+          .from(enrollments)
+          .where(
+            and(
+              eq(enrollments.studentId, studentId),
+              sql`${enrollments.batchId} in (${sql.join(batchIds, sql`, `)})`,
+            ),
+          )
+      : [{ n: 0 }];
+    if (!Number(row?.n)) forbidden();
+  } else if (!(await admissions.myStudentIds(me.id, me.role)).includes(studentId)) {
+    forbidden();
+  }
+}
+
 export function registerAttendanceRoutes(
   app: FastifyInstance,
   s: Services,
@@ -105,26 +137,7 @@ export function registerAttendanceRoutes(
     const { id } = parseOrThrow(idParamSchema, request.params);
     const q = parseOrThrow(studentAttendanceQuerySchema, request.query);
     if (q.from && q.to && q.from > q.to) badRequest('"to" must be on or after "from"');
-    const me = actor(request);
-    if (!can(request, 'users.read')) {
-      if (me.role === 'teacher') {
-        const batchIds = await attendance.teacherBatchIds(me.id);
-        const [row] = batchIds.length
-          ? await s.db
-              .select({ n: sql<number>`count(*)` })
-              .from(enrollments)
-              .where(
-                and(
-                  eq(enrollments.studentId, id),
-                  sql`${enrollments.batchId} in (${sql.join(batchIds, sql`, `)})`,
-                ),
-              )
-          : [{ n: 0 }];
-        if (!Number(row?.n)) forbidden();
-      } else if (!(await admissions.myStudentIds(me.id, me.role)).includes(id)) {
-        forbidden();
-      }
-    }
+    await checkStudentAccess(request, s, attendance, admissions, id);
     return attendance.forStudent(id, q.from, q.to);
   });
 

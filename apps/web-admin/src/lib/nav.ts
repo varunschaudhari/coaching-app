@@ -2,6 +2,8 @@ import type { MessageKey } from '@coaching/i18n';
 import type { Permission } from '@coaching/types';
 import {
   CalendarCheck,
+  ClipboardList,
+  Library,
   CalendarDays,
   IndianRupee,
   RotateCcw,
@@ -71,6 +73,8 @@ export const NAV: NavGroup[] = [
         icon: CalendarCheck,
         permission: 'attendance.mark',
       },
+      { to: '/tests', label: 'nav.tests', icon: ClipboardList, permission: 'tests.manage' },
+      { to: '/questions', label: 'nav.questions', icon: Library, permission: 'tests.manage' },
       { to: '/academics', label: 'nav.courses', icon: GraduationCap, permission: 'batches.manage' },
     ],
   },
