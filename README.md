@@ -193,10 +193,11 @@ a minute.
 Each module is its own pull request, stacked on the one before. None are merged; review and
 merge them in order.
 
-| PR  | Module                                                                                                                                                             | State            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| #1  | Monorepo, phone OTP login, roles, CI, cPanel deploy                                                                                                                | Ready for review |
-| #2  | Foundations: settings, audit log, cron job runner, MSG91 / WhatsApp / Expo push behind interfaces, brand theme, Hindi and Marathi language packs, new admin design | Ready for review |
+| PR  | Module                                                                                                                                                                                            | State            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| #1  | Monorepo, phone OTP login, roles, CI, cPanel deploy                                                                                                                                               | Ready for review |
+| #2  | Foundations: settings, audit log, cron job runner, MSG91 / WhatsApp / Expo push behind interfaces, brand theme, Hindi and Marathi language packs, new admin design                                | Ready for review |
+| #3  | Academics: centres, rooms, academic years, courses, subjects with chapters and topics, batches with teachers, weekly timetable with clash checks, dated classes (cancel, move, extra, mark taken) | Ready for review |
 
 Defaults in use until the client decides otherwise: a neutral brand (change it in Settings →
 Branding), fees quoted excluding GST with 18% added on top, Razorpay in test mode, console stubs

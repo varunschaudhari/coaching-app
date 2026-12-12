@@ -9,6 +9,8 @@ export type ErrorCode =
   | 'forbidden'
   | 'not_found'
   | 'conflict'
+  | 'timetable_clash'
+  | 'payment_failed'
   | 'sms_unavailable'
   | 'internal_error';
 

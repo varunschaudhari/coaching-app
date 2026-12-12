@@ -4,15 +4,21 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { RequireAuth } from './components/RequireAuth';
 import { useBranding } from './lib/branding';
+import { AcademicsPage } from './pages/AcademicsPage';
 import { AuditPage } from './pages/AuditPage';
+import { BatchesPage } from './pages/BatchesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TimetablePage } from './pages/TimetablePage';
 import { UsersPage } from './pages/UsersPage';
 
 /** Pages behind the sign-in. Each feature module adds its routes here. */
 export const ROUTES: Array<{ path: string; element: ReactElement; permission?: Permission }> = [
+  { path: 'academics', element: <AcademicsPage />, permission: 'batches.manage' },
+  { path: 'batches', element: <BatchesPage />, permission: 'timetable.read' },
+  { path: 'timetable', element: <TimetablePage />, permission: 'timetable.read' },
   { path: 'users', element: <UsersPage />, permission: 'users.read' },
   { path: 'settings', element: <SettingsPage />, permission: 'settings.manage' },
   { path: 'audit', element: <AuditPage />, permission: 'audit.read' },
