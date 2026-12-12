@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Coaching Student",
+    "slug": "coaching-student",
+    "scheme": "coaching-student",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.coaching.student"
+    },
+    "ios": {
+      "bundleIdentifier": "com.coaching.student",
+      "supportsTablet": false
+    }
+  }
+}

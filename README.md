@@ -1,3 +1,190 @@
 # Coaching app
 
-Management app for an 11th–12th Science coaching class. See the first pull request for the monorepo setup.
+Management app for an 11th–12th Science coaching class (JEE, NEET, MHT-CET): a web admin for the
+owner, front desk and teachers, three Android/iOS apps for students, teachers and parents, and one
+Node.js API on MySQL. Everything is built to run on a **cPanel shared hosting plan**: the API runs
+under _Setup Node.js App_ (Phusion Passenger), the web admin is plain static files in
+`public_html`, and nothing needs Docker, Redis or a worker process.
+
+## What is in the repo
+
+```
+apps/
+  api/          Node.js API: Fastify + Drizzle ORM + mysql2, bundled into one file for cPanel
+  web-admin/    Web admin: Vite + React + React Router + TanStack Query + Tailwind (static build)
+  student/      Student app (Expo / React Native), shell for now
+  teacher/      Teacher app (Expo / React Native), shell for now
+  parent/       Parent app (Expo / React Native), shell for now
+packages/
+  types/        Roles, permissions, Zod schemas and phone helpers shared by every app
+  api-client/   Typed fetch client used by the web admin and the mobile apps
+scripts/
+  bundle-deploy.mjs   Collects built files into deploy/ for upload to cPanel
+```
+
+Tooling: pnpm workspaces, TypeScript (strict), ESLint, Prettier, Vitest, GitHub Actions CI.
+
+## Done so far: login and roles
+
+- **Phone OTP login** for everyone. Staff (owner, front desk, teacher) also need a **password**,
+  because their accounts handle money and student data. Students and parents use the code alone.
+- **Five roles**: `owner`, `front_desk`, `teacher`, `student`, `parent`. What each role may do
+  lives in the `role_permissions` table, seeded from `packages/types/src/permissions.ts`, so a new
+  role (for example a counsellor) needs no code changes.
+- **Sessions** are random tokens; only their SHA-256 hash is stored. Mobile apps send the token as
+  `Authorization: Bearer …` and keep it in the phone's secure storage. The web admin uses the
+  httpOnly `sid` cookie the API sets, so its JavaScript never holds the token.
+- **OTP safety**: codes are 6 digits, valid 5 minutes, 5 tries each, single use, stored only as an
+  HMAC. One new code per number every 30 seconds and at most 5 an hour. The API answers the same
+  way for registered and unknown numbers, so it does not reveal who has an account.
+- **SMS** goes through the `SmsProvider` interface (`apps/api/src/sms`). The only provider so far is
+  `console`, which prints the code to the API log and refuses to start in production.
+- **Users**: `GET /users` (owner, front desk) and `POST /users`. The front desk can add students
+  and parents; only the owner can add staff.
+
+### API endpoints
+
+| Method | Path                | Who                                         | What                                          |
+| ------ | ------------------- | ------------------------------------------- | --------------------------------------------- |
+| GET    | `/health`           | anyone                                      | `{ "status": "ok" }`                          |
+| POST   | `/auth/otp/request` | anyone                                      | `{ phone }` sends a code                      |
+| POST   | `/auth/otp/verify`  | anyone                                      | `{ phone, code, password? }` starts a session |
+| GET    | `/auth/me`          | signed in                                   | current user and permissions                  |
+| POST   | `/auth/logout`      | signed in                                   | ends the session                              |
+| GET    | `/users`            | `users.read`                                | list users                                    |
+| POST   | `/users`            | `users.manage` (+ `staff.manage` for staff) | add a user                                    |
+
+Errors always look like `{ "error": { "code": "…", "message": "…" } }`.
+
+## Local setup
+
+You need Node.js 20.19+ (22 recommended, see `.nvmrc`), pnpm 10 (`corepack enable`), and MySQL 8
+or MariaDB 10.6+.
+
+```bash
+pnpm install
+
+# 1. Create a database (utf8mb4 so Marathi and Hindi names store correctly)
+mysql -uroot -e "CREATE DATABASE coaching CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE USER 'coaching'@'localhost' IDENTIFIED BY 'change-me';
+  GRANT ALL ON coaching.* TO 'coaching'@'localhost';"
+
+# 2. Configure the API
+cp apps/api/.env.example apps/api/.env
+#    then set DATABASE_URL, AUTH_SECRET and OWNER_NAME / OWNER_PHONE / OWNER_PASSWORD
+
+# 3. Create tables, default permissions and the first owner account
+pnpm db:migrate
+pnpm db:seed
+
+# 4. Run the API (port 3000) and the web admin (port 5173) in two terminals
+pnpm dev:api
+pnpm dev:web
+```
+
+Open http://localhost:5173, enter the owner's mobile number, and read the code from the API
+terminal (look for `[dev sms] OTP for …`). Then enter the code and the owner password.
+
+Mobile shells: copy `apps/<app>/.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to your
+computer's LAN address, and run `pnpm --filter @coaching/student-app start`.
+
+### Everyday commands
+
+```bash
+pnpm test          # all tests (the API auth tests use in-memory repositories, no database needed)
+pnpm lint          # ESLint
+pnpm typecheck     # TypeScript in every package
+pnpm format        # Prettier
+pnpm build         # API bundle + web admin static build
+pnpm db:generate   # after changing apps/api/src/db/schema.ts, writes a new SQL migration
+```
+
+## Deploying to cPanel
+
+Before the first deploy, check on the client's plan: _Setup Node.js App_ offers Node.js 20 or
+newer, MySQL 8 or MariaDB 10.6+, and SSH or the cPanel Terminal is available.
+
+The examples assume the web admin at `https://example.com` and the API at
+`https://api.example.com`.
+
+### 1. Build the files
+
+Either download the `deploy-bundle` artifact from the latest CI run on GitHub (set the repository
+variable `VITE_API_URL` to `https://api.example.com` first), or build locally:
+
+```bash
+VITE_API_URL=https://api.example.com pnpm build
+pnpm bundle:deploy
+```
+
+This gives you:
+
+- `deploy/api/` – `app.js`, `dist/` and `drizzle/`. The API is bundled with all its
+  dependencies, so the server never runs `npm install`.
+- `deploy/public_html/` – the web admin, including `.htaccess` for page routing.
+
+### 2. Database
+
+In cPanel → _MySQL Databases_: create a database and a user, and give the user _All privileges_ on
+it. Build the connection string as `mysql://CPANELUSER_dbuser:PASSWORD@localhost:3306/CPANELUSER_dbname`
+(URL-encode special characters in the password).
+
+### 3. API (Setup Node.js App)
+
+1. Create the subdomain `api.example.com` in cPanel → _Domains_.
+2. cPanel → _Setup Node.js App_ → _Create application_:
+   - Node.js version: 22 (or the newest 20+ offered)
+   - Application mode: Production
+   - Application root: `coaching-api` (outside `public_html`)
+   - Application URL: `api.example.com`
+   - Application startup file: `app.js`
+3. Add the environment variables from `apps/api/.env.example`: `NODE_ENV=production`,
+   `DATABASE_URL`, `AUTH_SECRET`, `CORS_ORIGINS=https://example.com`, `COOKIE_DOMAIN=example.com`,
+   and the SMS settings. _(A production SMS provider is the next piece of work; until it exists the
+   API refuses to start with `NODE_ENV=production`.)_
+4. Upload the contents of `deploy/api/` into `~/coaching-api/` (File Manager, or
+   `rsync -av deploy/api/ user@host:coaching-api/`).
+5. Open SSH or cPanel _Terminal_ and run the migrations and seed once, inside the app's
+   environment (cPanel shows this `source` command at the top of the app's page):
+
+   ```bash
+   source ~/nodevenv/coaching-api/22/bin/activate && cd ~/coaching-api
+   node dist/migrate.cjs
+   OWNER_NAME="…" OWNER_PHONE="98…" OWNER_PASSWORD="…" node dist/seed.cjs
+   ```
+
+6. Click _Restart_ on the app, then check `https://api.example.com/health`.
+
+Every later deploy: upload `deploy/api/` again, run `node dist/migrate.cjs`, and restart.
+
+### 4. Web admin
+
+Upload the contents of `deploy/public_html/` (including the hidden `.htaccess`) into
+`public_html/`. Put Cloudflare's free plan in front of the domain for caching and SSL.
+
+## Roles and permissions
+
+Defaults (edit `DEFAULT_ROLE_PERMISSIONS`, then run the seed, which only adds missing rows):
+
+| Role       | Main app               | Permissions now                                                                                          |
+| ---------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| Owner      | Web admin              | everything                                                                                               |
+| Front desk | Web admin              | users.read, users.manage, enquiries, admissions, batches, timetable, attendance, fee collection, notices |
+| Teacher    | Teacher app, web admin | timetable, attendance, tests, homework                                                                   |
+| Student    | Student app            | timetable                                                                                                |
+| Parent     | Parent app             | timetable                                                                                                |
+
+Rows can also be changed directly in the `role_permissions` table; the API picks changes up within
+a minute.
+
+## Next steps
+
+1. A real SMS provider (for example MSG91) behind `SmsProvider`. Start the DLT registration of the
+   sender ID and OTP template early, since approval takes days.
+2. Sign-in screens in the three Expo apps using `@coaching/api-client` and `expo-secure-store`.
+3. The cron job runner (MySQL `jobs` table worked by a cPanel cron) and the audit log.
+4. MVP modules from the plan: enquiries, admissions, batches and timetable, fees, attendance,
+   question bank and tests, homework, syllabus progress, notices.
+
+Open question that affects login: the plan asks whether parents and students have separate logins
+or one family login. Right now each phone number belongs to exactly one account.

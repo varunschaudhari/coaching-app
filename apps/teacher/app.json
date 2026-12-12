@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Coaching Teacher",
+    "slug": "coaching-teacher",
+    "scheme": "coaching-teacher",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.coaching.teacher"
+    },
+    "ios": {
+      "bundleIdentifier": "com.coaching.teacher",
+      "supportsTablet": false
+    }
+  }
+}
