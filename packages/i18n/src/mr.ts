@@ -56,6 +56,7 @@ export const mr: Dictionary = {
   'nav.notices': 'सूचना',
   'nav.reports': 'अहवाल',
   'nav.settings': 'सेटिंग्ज',
+  'nav.centres': 'केंद्रे',
   'mobile.home': 'होम',
   'mobile.timetable': 'वेळापत्रक',
   'mobile.tests': 'चाचण्या',

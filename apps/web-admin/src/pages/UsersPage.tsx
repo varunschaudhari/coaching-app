@@ -6,9 +6,10 @@ import {
   type CreateUserBody,
   type PublicUser,
   type Role,
+  type StaffCentres,
 } from '@coaching/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserPlus, Users } from 'lucide-react';
+import { Building2, UserPlus, Users } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import {
@@ -17,6 +18,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   DataTable,
   Drawer,
   EmptyState,
@@ -32,6 +34,7 @@ import {
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { useCan } from '../lib/session';
+import { useLookups, useSave } from '../lib/hooks';
 
 const ROLE_TONE: Record<Role, Tone> = {
   owner: 'brand',
@@ -49,6 +52,8 @@ export function UsersPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const canStaff = useCan('staff.manage');
+  const [placing, setPlacing] = useState<PublicUser | null>(null);
 
   const all = users.data?.users;
   const rows = useMemo(() => {
@@ -100,6 +105,21 @@ export function UsersPage() {
           <Badge dot>Inactive</Badge>
         ),
     },
+    ...(canStaff
+      ? [
+          {
+            key: 'centres',
+            header: '',
+            align: 'right' as const,
+            cell: (u: PublicUser) =>
+              u.role === 'front_desk' || u.role === 'teacher' ? (
+                <Button size="sm" variant="ghost" icon={Building2} onClick={() => setPlacing(u)}>
+                  Centres
+                </Button>
+              ) : null,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -151,6 +171,7 @@ export function UsersPage() {
         />
       </Card>
       {canManage ? <AddUserDrawer open={adding} onClose={() => setAdding(false)} /> : null}
+      {placing ? <CentresDrawer user={placing} onClose={() => setPlacing(null)} /> : null}
     </div>
   );
 }
@@ -235,6 +256,79 @@ function AddUserDrawer({ open, onClose }: { open: boolean; onClose: () => void }
         ) : null}
         <Alert>{create.error ? errorMessage(create.error) : null}</Alert>
       </form>
+    </Drawer>
+  );
+}
+
+/** Ties a front-desk or teacher account to the centres they work at. */
+function CentresDrawer({ user, onClose }: { user: PublicUser; onClose: () => void }) {
+  const lookups = useLookups();
+  const current = useQuery({
+    queryKey: ['users', user.id, 'centres'],
+    queryFn: () => api.get<StaffCentres>(`/users/${user.id}/centres`),
+  });
+  const [picked, setPicked] = useState<Set<number> | null>(null);
+  const chosen = picked ?? new Set(current.data?.centreIds ?? []);
+  const centres = lookups.data?.centres ?? [];
+  const toggle = (id: number) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setPicked(next);
+  };
+  const save = useSave({
+    fn: (centreIds: number[]) => api.put<StaffCentres>(`/users/${user.id}/centres`, { centreIds }),
+    success: (r) =>
+      r.centreIds.length
+        ? `${user.name} now sees ${r.centreIds.length === 1 ? 'one centre' : `${r.centreIds.length} centres`}`
+        : `${user.name} now sees every centre`,
+    invalidate: [['users', user.id, 'centres']],
+    onDone: onClose,
+  });
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={`Centres for ${user.name}`}
+      description="Lists, dues and home-screen totals show only these centres. Tick none to show every centre."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={save.isPending}
+            disabled={current.isPending}
+            onClick={() => save.mutate([...chosen])}
+          >
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Alert>{save.error ? errorMessage(save.error) : null}</Alert>
+        {centres.length < 2 ? (
+          <Alert tone="info" title="One centre so far">
+            Tying staff to centres helps once you add a second branch under Academics.
+          </Alert>
+        ) : null}
+        {centres.map((c) => (
+          <Checkbox
+            key={c.id}
+            label={c.name}
+            description={c.code}
+            checked={chosen.has(c.id)}
+            onChange={() => toggle(c.id)}
+          />
+        ))}
+        <p className="text-sm text-slate-500">
+          {chosen.size
+            ? `Sees ${chosen.size === 1 ? 'one centre' : `${chosen.size} centres`}.`
+            : 'Sees every centre.'}
+        </p>
+      </div>
     </Drawer>
   );
 }

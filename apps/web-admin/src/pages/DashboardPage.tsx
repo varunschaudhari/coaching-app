@@ -37,6 +37,7 @@ import { formatDate, formatRupees, formatTime, timeAgo, todayIst } from '../lib/
 import { useT } from '../lib/i18n';
 import { NAV } from '../lib/nav';
 import { useCan, useSession } from '../lib/session';
+import { useCentre } from '../lib/centre';
 
 function QuickLinks() {
   const { data } = useSession();
@@ -349,9 +350,10 @@ function Academics({ d, unmarked }: { d: DashboardSummary['academics']; unmarked
 }
 
 function Overview() {
+  const centre = useCentre();
   const q = useQuery({
-    queryKey: ['dashboard'],
-    queryFn: () => api.get<DashboardSummary>('/dashboard'),
+    queryKey: ['dashboard', centre.centreId],
+    queryFn: () => api.get<DashboardSummary>(`/dashboard?${centre.query}`),
     refetchInterval: 60_000,
   });
   if (q.isError) return <Alert tone="danger">{errorMessage(q.error)}</Alert>;

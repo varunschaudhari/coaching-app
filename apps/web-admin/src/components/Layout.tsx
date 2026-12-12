@@ -8,6 +8,7 @@ import { useI18n } from '../lib/i18n';
 import { NAV } from '../lib/nav';
 import { useSession, useSignOut } from '../lib/session';
 import { Avatar, cn } from './ui';
+import { CentrePicker } from './CentrePicker';
 
 export function BrandMark({ size = 'md' }: { size?: 'md' | 'lg' }) {
   const { branding } = useBranding();
@@ -197,7 +198,8 @@ export function Layout() {
           >
             <Menu className="size-5" />
           </button>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
+            <CentrePicker />
             <UserMenu />
           </div>
         </header>

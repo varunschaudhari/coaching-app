@@ -1,10 +1,11 @@
-import { REPORT_KEYS, REPORTS, reportQuerySchema } from '@coaching/types';
+import { centreScopeQuerySchema, REPORT_KEYS, REPORTS, reportQuerySchema } from '@coaching/types';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../../auth/guard';
 import type { Services } from '../../core/services';
 import { parseOrThrow } from '../../errors';
 import { actor, forbidden, who } from '../../http';
+import type { CentresService } from '../centres/service';
 import type { ReportsService } from './reports';
 import type { DashboardService } from './service';
 
@@ -16,12 +17,15 @@ export function registerDashboardRoutes(
   s: Services,
   dashboard: DashboardService,
   reports: ReportsService,
+  centres: CentresService,
 ) {
   app.get('/dashboard', { preHandler: requireAuth }, async (request) => {
     const me = actor(request);
     const permissions = request.auth?.permissions ?? [];
     if (me.role === 'student' || me.role === 'parent') forbidden();
-    return dashboard.summary({ id: me.id, role: me.role, permissions });
+    const { centreId } = parseOrThrow(centreScopeQuerySchema, request.query);
+    const scope = await centres.scope(me, centreId);
+    return dashboard.summary({ id: me.id, role: me.role, permissions }, scope);
   });
 
   const view = requirePermission('reports.view');

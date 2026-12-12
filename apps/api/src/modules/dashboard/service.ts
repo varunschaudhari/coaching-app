@@ -18,6 +18,7 @@ import {
   users,
 } from '../../db/schema';
 import type { AttendanceService } from '../attendance/service';
+import type { CentresService } from '../centres/service';
 import type { FeesService } from '../fees/service';
 import type { DoubtsService } from '../library/doubts';
 import type { HomeworkService } from '../homework/service';
@@ -46,13 +47,14 @@ export class DashboardService {
     private readonly attendanceSvc: AttendanceService,
     private readonly homework: HomeworkService,
     private readonly doubts: DoubtsService,
+    private readonly centres: CentresService,
   ) {}
 
   private get db() {
     return this.s.db;
   }
 
-  async summary(v: Viewer): Promise<DashboardSummary> {
+  async summary(v: Viewer, scope: number[] | null = null): Promise<DashboardSummary> {
     const today = istDate(this.s.now());
     const has = (p: Permission) => v.permissions.includes(p);
     const canManage = has('batches.manage');
@@ -62,8 +64,13 @@ export class DashboardService {
       classes: await this.classes(today, canManage ? null : v.id),
       academics: await this.academics(today, v, canManage, teacherBatches),
     };
-    if (has('admissions.manage') || has('enquiries.manage')) out.people = await this.people(today);
-    if (has('fees.collect') || has('fees.manage')) out.money = await this.money(today);
+    // Staff who see only some centres get people and money for those centres.
+    if (has('admissions.manage') || has('enquiries.manage')) {
+      out.people = scope ? await this.centres.people(scope, today) : await this.people(today);
+    }
+    if (has('fees.collect') || has('fees.manage')) {
+      out.money = scope ? await this.centres.money(scope, today) : await this.money(today);
+    }
     return out;
   }
 

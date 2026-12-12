@@ -64,6 +64,7 @@ import { errorMessage } from '../lib/errors';
 import { formatDate, formatDateTime, formatTime, todayIst } from '../lib/format';
 import { toOptions, useLookups, useSave } from '../lib/hooks';
 import { useCan } from '../lib/session';
+import { useCentre } from '../lib/centre';
 
 export const STATUS_TONE: Record<EnquiryStatus, Tone> = {
   new: 'info',
@@ -134,7 +135,9 @@ export function EnquiriesPage() {
   const [openId, setOpenId] = useState<number | null>(() => Number(search.get('open')) || null);
   const [creating, setCreating] = useState(false);
 
+  const centre = useCentre();
   const params = [
+    centre.query,
     queryFor(view),
     q.trim() ? `q=${encodeURIComponent(q.trim())}` : '',
     source ? `source=${source}` : '',

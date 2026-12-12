@@ -37,6 +37,7 @@ import {
 import { AppError, parseOrThrow } from '../../errors';
 import { actor, badRequest, conflict, forbidden, isDuplicateKey, notFound, who } from '../../http';
 import type { AcademicsService } from '../academics/service';
+import type { CentresService } from '../centres/service';
 import type { AdmissionsService } from './service';
 
 const enquiryPerm = requirePermission('enquiries.manage');
@@ -59,6 +60,7 @@ export function registerAdmissionsRoutes(
   s: Services,
   admissions: AdmissionsService,
   academics: AcademicsService,
+  centres: CentresService,
 ) {
   const db = s.db;
   const audit = (
@@ -80,7 +82,8 @@ export function registerAdmissionsRoutes(
 
   app.get('/enquiries', { preHandler: enquiryPerm }, async (request) => {
     const q = parseOrThrow(enquiryQuerySchema, request.query);
-    return admissions.listEnquiries(q, actor(request).id);
+    const me = actor(request);
+    return admissions.listEnquiries(q, me.id, await centres.scope(me, q.centreId));
   });
 
   app.get('/enquiries/check-phone', { preHandler: enquiryPerm }, async (request) => {
@@ -314,7 +317,7 @@ export function registerAdmissionsRoutes(
 
   app.get('/students', { preHandler: readStudents }, async (request) => {
     const q = parseOrThrow(studentQuerySchema, request.query);
-    return admissions.listStudents(q);
+    return admissions.listStudents(q, await centres.scope(actor(request), q.centreId));
   });
 
   app.get('/students/:id', { preHandler: requireAuth }, async (request) => {
@@ -336,6 +339,9 @@ export function registerAdmissionsRoutes(
       } else if (!(await admissions.myStudentIds(me.id, me.role)).includes(id)) {
         forbidden();
       }
+    } else if (!(await centres.hasStudent(await centres.allowed(me), id))) {
+      // Staff tied to centres open only students at those centres.
+      notFound('Student');
     }
     return admissions.getStudent(id);
   });

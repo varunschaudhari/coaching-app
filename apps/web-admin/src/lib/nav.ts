@@ -29,6 +29,7 @@ import {
   Users,
   Trophy,
   CalendarHeart,
+  Building2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -128,6 +129,7 @@ export const NAV: NavGroup[] = [
     label: 'nav.insights',
     items: [
       { to: '/reports', label: 'nav.reports', icon: BarChart3, permission: 'reports.view' },
+      { to: '/centres', label: 'nav.centres', icon: Building2, permission: 'reports.view' },
       { to: '/chapters', label: 'nav.chapters', icon: Target, permission: 'tests.manage' },
     ],
   },

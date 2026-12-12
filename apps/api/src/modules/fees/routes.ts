@@ -25,13 +25,19 @@ import type { Services } from '../../core/services';
 import { parseOrThrow } from '../../errors';
 import { actor, badRequest, can, forbidden, who } from '../../http';
 import { checkoutUrl, registerCheckoutRoutes } from './checkout';
+import type { CentresService } from '../centres/service';
 import type { FeesService } from './service';
 
 const collectPerm = requirePermission('fees.collect');
 const managePerm = requirePermission('fees.manage');
 const approvePerm = requirePermission('refunds.approve');
 
-export function registerFeesRoutes(app: FastifyInstance, s: Services, fees: FeesService) {
+export function registerFeesRoutes(
+  app: FastifyInstance,
+  s: Services,
+  fees: FeesService,
+  centres: CentresService,
+) {
   const audit = (
     request: FastifyRequest,
     action: string,
@@ -236,7 +242,7 @@ export function registerFeesRoutes(app: FastifyInstance, s: Services, fees: Fees
 
   app.get('/fees/dues', { preHandler: collectPerm }, async (request) => {
     const q = parseOrThrow(duesQuerySchema, request.query);
-    return fees.dues(q);
+    return fees.dues(q, await centres.scope(actor(request), q.centreId));
   });
 
   app.post('/fees/remind', { preHandler: collectPerm }, async (request) => {

@@ -30,6 +30,21 @@ export const centres = mysqlTable(
   (t) => [uniqueIndex('centres_code_uq').on(t.code)],
 );
 
+/** The centres a staff member works at. Staff with no rows here work at every centre. */
+export const userCentres = mysqlTable(
+  'user_centres',
+  {
+    userId: ref('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    centreId: ref('centre_id')
+      .notNull()
+      .references(() => centres.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.centreId] })],
+);
+
 export const rooms = mysqlTable(
   'rooms',
   {

@@ -6,6 +6,8 @@ import { AcademicsService, SESSION_HORIZON_DAYS } from './academics/service';
 import { registerAdmissionsRoutes } from './admissions/routes';
 import { AdmissionsService } from './admissions/service';
 import { registerAttendanceRoutes } from './attendance/routes';
+import { registerCentresRoutes } from './centres/routes';
+import { CentresService } from './centres/service';
 import { AttendanceService } from './attendance/service';
 import { registerDashboardRoutes } from './dashboard/routes';
 import { ReportsService } from './dashboard/reports';
@@ -59,6 +61,7 @@ export interface Modules {
   engagement: EngagementService;
   qr: QrAttendanceService;
   ptm: PtmService;
+  centres: CentresService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -94,7 +97,8 @@ export function modulesFor(s: Services): Modules {
     const engagement = new EngagementService(s, admissions);
     const qr = new QrAttendanceService(s, academics, admissions, attendance);
     const ptm = new PtmService(s, admissions);
-    const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
+    const centres = new CentresService(s);
+    const dashboard = new DashboardService(s, fees, attendance, homework, doubts, centres);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
       academics,
@@ -115,6 +119,7 @@ export function modulesFor(s: Services): Modules {
       engagement,
       qr,
       ptm,
+      centres,
       dashboard,
       reports,
     };
@@ -130,9 +135,9 @@ export function modulesFor(s: Services): Modules {
 export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   const m = modulesFor(s);
   registerSystemRoutes(app, s);
-  registerAcademicsRoutes(app, s, m.academics);
-  registerAdmissionsRoutes(app, s, m.admissions, m.academics);
-  registerFeesRoutes(app, s, m.fees);
+  registerAcademicsRoutes(app, s, m.academics, m.centres);
+  registerAdmissionsRoutes(app, s, m.admissions, m.academics, m.centres);
+  registerFeesRoutes(app, s, m.fees, m.centres);
   registerAttendanceRoutes(app, s, m.attendance, m.admissions);
   registerExamsRoutes(app, s, m.exams, m.attendance, m.admissions);
   registerFilesRoutes(app, m.files);
@@ -145,7 +150,8 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerEngagementRoutes(app, s, m.engagement, m.admissions, m.attendance);
   registerQrRoutes(app, s, m.qr);
   registerPtmRoutes(app, s, m.ptm);
-  registerDashboardRoutes(app, s, m.dashboard, m.reports);
+  registerCentresRoutes(app, s, m.centres);
+  registerDashboardRoutes(app, s, m.dashboard, m.reports, m.centres);
 }
 
 export function registerModuleJobs(s: Services) {
