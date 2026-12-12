@@ -27,6 +27,7 @@ import {
   ScrollText,
   Settings,
   Users,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -113,6 +114,7 @@ export const NAV: NavGroup[] = [
         permission: 'doubts.answer',
       },
       { to: '/syllabus', label: 'nav.syllabus', icon: ListChecks, permission: 'timetable.read' },
+      { to: '/leaderboard', label: 'nav.leaderboard', icon: Trophy, permission: 'users.read' },
       { to: '/academics', label: 'nav.courses', icon: GraduationCap, permission: 'batches.manage' },
     ],
   },
