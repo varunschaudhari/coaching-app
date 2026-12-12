@@ -1,6 +1,7 @@
 import type { MessageKey } from '@coaching/i18n';
 import type { Permission } from '@coaching/types';
 import {
+  Award,
   BarChart3,
   BookOpenCheck,
   CalendarCheck,
@@ -49,6 +50,12 @@ export const NAV: NavGroup[] = [
     label: 'nav.frontDesk',
     items: [
       { to: '/enquiries', label: 'nav.enquiries', icon: Inbox, permission: 'enquiries.manage' },
+      {
+        to: '/scholarships',
+        label: 'nav.scholarships',
+        icon: Award,
+        permission: 'enquiries.manage',
+      },
       {
         to: '/admissions/new',
         label: 'nav.admissions',

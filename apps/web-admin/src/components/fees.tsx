@@ -3,6 +3,7 @@ import {
   PAYMENT_MODE_LABELS,
   PAYMENT_MODES,
   rupeesToPaise,
+  scholarshipDiscount,
   spreadDiscount,
   type AssignFeeBody,
   type CollectBody,
@@ -15,6 +16,7 @@ import {
   type PaymentStatus,
   type Refund,
   type RefundStatus,
+  type ScholarshipAward,
   type StudentFee,
 } from '@coaching/types';
 import { useQuery } from '@tanstack/react-query';
@@ -26,6 +28,7 @@ import {
   ReceiptIndianRupee,
   RotateCcw,
   Trash2,
+  Trophy,
   Wallet,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -283,6 +286,12 @@ export function AssignFeeModal({ studentId, onClose }: { studentId: number; onCl
   const [discount, setDiscount] = useState('');
   const [discountReason, setDiscountReason] = useState('');
   const [interState, setInterState] = useState(false);
+  const [awardId, setAwardId] = useState<number | null>(null);
+  // Scholarship test awards this student won; the discount comes from the result.
+  const awards = useQuery({
+    queryKey: [...feesKey, 'scholarships', studentId],
+    queryFn: () => api.get<{ items: ScholarshipAward[] }>(`/students/${studentId}/scholarships`),
+  });
   const save = useSave({
     fn: (body: AssignFeeBody) => api.post<StudentFee>(`/students/${studentId}/fees`, body),
     success: 'Fee added',
@@ -298,8 +307,18 @@ export function AssignFeeModal({ studentId, onClose }: { studentId: number; onCl
   const net = plan && off <= plan.total ? spreadDiscount(amounts, off) : amounts;
   const withGst = net.map((n) => addGst(n, rate, interState));
   const pct = plan?.total ? (off / plan.total) * 100 : 0;
-  const limit = settings.data?.discountApprovalPercent ?? 10;
-  const needsOwner = !canManage && pct > limit;
+  const award = awards.data?.items.find((a) => a.candidateId === awardId) ?? null;
+  const limit = (settings.data?.discountApprovalPercent ?? 10) + (award?.percentOff ?? 0);
+  const needsOwner = !canManage && pct > limit + 1e-9;
+  const usable = (awards.data?.items ?? []).filter(
+    (a) =>
+      a.valid && (!plan?.courseId || !a.courseIds.length || a.courseIds.includes(plan.courseId)),
+  );
+  const applyAward = (a: ScholarshipAward) => {
+    setAwardId(a.candidateId);
+    setDiscountReason(a.reason);
+    if (plan) setDiscount(rupeeText(scholarshipDiscount(plan.total, a.percentOff)));
+  };
 
   return (
     <Modal
@@ -334,6 +353,7 @@ export function AssignFeeModal({ studentId, onClose }: { studentId: number; onCl
             discount: off,
             discountReason: discountReason || null,
             interState,
+            scholarshipCandidateId: award ? award.candidateId : null,
           });
         }}
       >
@@ -347,13 +367,57 @@ export function AssignFeeModal({ studentId, onClose }: { studentId: number; onCl
           label="Fee plan"
           required
           value={planId}
-          onChange={(e) => setPlanId(e.target.value)}
+          onChange={(e) => {
+            setPlanId(e.target.value);
+            const next = active.find((p) => p.id === Number(e.target.value));
+            if (award && next)
+              setDiscount(rupeeText(scholarshipDiscount(next.total, award.percentOff)));
+          }}
           placeholder="Choose a plan"
           options={active.map((p) => ({
             value: p.id,
             label: `${p.name} · ${formatRupees(p.total)}`,
           }))}
         />
+        {usable.length ? (
+          <div className="space-y-2">
+            {usable.map((a) => (
+              <div
+                key={a.candidateId}
+                className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200"
+              >
+                <Trophy className="size-5 shrink-0 text-amber-600" />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-medium text-slate-900">
+                    {a.percentOff}% scholarship from {a.scholarshipName}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Rank {a.rank}, {a.slabLabel}
+                    {a.validUntil ? `. Valid until ${formatDate(a.validUntil)}` : ''}
+                  </p>
+                </div>
+                {awardId === a.candidateId ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setAwardId(null);
+                      setDiscount('');
+                      setDiscountReason('');
+                    }}
+                  >
+                    Remove
+                  </Button>
+                ) : (
+                  <Button type="button" size="sm" variant="subtle" onClick={() => applyAward(a)}>
+                    Apply
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : null}
         <FormGrid>
           <Input
             label="Discount"

@@ -18,3 +18,4 @@ export * from './library';
 export * from './doubts';
 export * from './live';
 export * from './practice';
+export * from './scholarship';

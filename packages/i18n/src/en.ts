@@ -38,6 +38,7 @@ export const en = {
   'nav.dashboard': 'Dashboard',
   'nav.frontDesk': 'Front desk',
   'nav.enquiries': 'Enquiries',
+  'nav.scholarships': 'Scholarship tests',
   'nav.admissions': 'Admissions',
   'nav.students': 'Students',
   'nav.academics': 'Academics',

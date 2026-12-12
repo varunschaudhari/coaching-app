@@ -22,6 +22,15 @@ const MarkAttendancePage = lazy(() =>
   import('./pages/AttendancePage').then((m) => ({ default: m.MarkAttendancePage })),
 );
 const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
+const ScholarshipsPage = lazy(() =>
+  import('./pages/ScholarshipsPage').then((m) => ({ default: m.ScholarshipsPage })),
+);
+const ScholarshipPage = lazy(() =>
+  import('./pages/ScholarshipsPage').then((m) => ({ default: m.ScholarshipPage })),
+);
+const PublicScholarshipPage = lazy(() =>
+  import('./pages/PublicScholarshipPage').then((m) => ({ default: m.PublicScholarshipPage })),
+);
 const BatchesPage = lazy(() =>
   import('./pages/BatchesPage').then((m) => ({ default: m.BatchesPage })),
 );
@@ -98,6 +107,8 @@ const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default:
 /** Pages behind the sign-in. Each feature module adds its routes here. */
 export const ROUTES: Array<{ path: string; element: ReactElement; permission?: Permission }> = [
   { path: 'enquiries', element: <EnquiriesPage />, permission: 'enquiries.manage' },
+  { path: 'scholarships', element: <ScholarshipsPage />, permission: 'enquiries.manage' },
+  { path: 'scholarships/:id', element: <ScholarshipPage />, permission: 'enquiries.manage' },
   { path: 'admissions/new', element: <AdmissionPage />, permission: 'admissions.manage' },
   { path: 'students', element: <StudentsPage />, permission: 'users.read' },
   // Teachers, parents and students may open a profile they are linked to; the API checks.
@@ -137,6 +148,15 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* The scholarship test page is public: parents sign in with a code sent to their phone. */}
+        <Route
+          path="/scholarship/:slug"
+          element={
+            <Suspense fallback={null}>
+              <PublicScholarshipPage />
+            </Suspense>
+          }
+        />
         {/* Receipts print on a page of their own, without the sidebar. */}
         <Route
           path="/receipts/:id"

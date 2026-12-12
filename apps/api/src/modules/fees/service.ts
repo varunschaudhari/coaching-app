@@ -60,6 +60,18 @@ export function financialYear(date: string): string {
 
 export class FeesService {
   readonly gateway: PaymentGateway;
+  /** Set by the scholarship module: the award a fee discount may come from. */
+  scholarshipAward?: (
+    studentId: number,
+    candidateId: number,
+  ) => Promise<{ percentOff: number; valid: boolean; courseIds: number[] } | null>;
+  /**
+   * Other modules that take online payments (the scholarship test fee). The webhook offers
+   * them orders that are not fee payments; each returns false for an order it does not know.
+   */
+  readonly otherOrders: Array<{
+    complete: (orderId: string, paymentId: string) => Promise<boolean>;
+  }> = [];
 
   constructor(
     private readonly s: Services,
@@ -132,9 +144,11 @@ export class FeesService {
     if (student.status !== 'active') conflict('Fees can only be added for an active student.');
     let title = input.title;
     let items = input.instalments;
+    let courseId: number | null = null;
     if (input.planId) {
       const plan = await this.getPlan(input.planId);
       if (!plan.isActive) badRequest('That fee plan is switched off.');
+      courseId = plan.courseId;
       title = title ?? plan.name;
       items = items?.length ? items : plan.instalments;
     }
@@ -143,7 +157,17 @@ export class FeesService {
     if (input.discount > gross) badRequest('The discount is more than the fee.');
     const cfg = await this.s.settings.get('fees');
     const pct = gross ? (input.discount / gross) * 100 : 0;
-    if (pct > cfg.discountApprovalPercent + 1e-9 && !actor.canApproveDiscounts) {
+    // A scholarship the owner set up in advance counts as already approved.
+    let allowed = cfg.discountApprovalPercent;
+    if (input.scholarshipCandidateId) {
+      const award = await this.scholarshipAward?.(studentId, input.scholarshipCandidateId);
+      if (!award) badRequest('That scholarship is not for this student.');
+      if (!award.valid) badRequest('That scholarship can no longer be claimed.');
+      if (award.courseIds.length && (!courseId || !award.courseIds.includes(courseId)))
+        badRequest('That scholarship is for other courses.');
+      allowed += award.percentOff;
+    }
+    if (pct > allowed + 1e-9 && !actor.canApproveDiscounts) {
       forbidden(
         `Discounts above ${cfg.discountApprovalPercent}% need the owner. Ask them to add this fee.`,
       );

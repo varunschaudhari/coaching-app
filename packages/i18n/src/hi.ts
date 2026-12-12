@@ -35,6 +35,7 @@ export const hi: Dictionary = {
   'auth.resendIn': '{seconds} सेकंड में दोबारा भेजें',
   'nav.dashboard': 'डैशबोर्ड',
   'nav.enquiries': 'पूछताछ',
+  'nav.scholarships': 'छात्रवृत्ति परीक्षा',
   'nav.admissions': 'प्रवेश',
   'nav.students': 'छात्र',
   'nav.batches': 'बैच',
