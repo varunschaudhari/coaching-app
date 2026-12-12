@@ -138,6 +138,30 @@ export const TEMPLATES = {
     text: 'Your meeting with {teacher} is booked for {date} at {time}.',
     whatsapp: 'ptm_booked',
   },
+  'ptm.published': {
+    title: 'Parent-teacher meeting',
+    params: ['title', 'date', 'institute'],
+    text: '{title} is on {date}. Book a time with each teacher in the app. - {institute}',
+    whatsapp: 'ptm_published',
+  },
+  'ptm.reminder': {
+    title: 'Meeting tomorrow',
+    params: ['teacher', 'student', 'date', 'time', 'place'],
+    text: 'Reminder: your meeting with {teacher} about {student} is on {date} at {time}, {place}.',
+    whatsapp: 'ptm_reminder',
+  },
+  'ptm.cancelled': {
+    title: 'Meeting cancelled',
+    params: ['title', 'date', 'reason', 'institute'],
+    text: '{title} on {date} is cancelled. {reason} - {institute}',
+    whatsapp: 'ptm_cancelled',
+  },
+  'ptm.teacher_booked': {
+    title: 'Meeting booked',
+    params: ['student', 'date', 'time'],
+    text: "{student}'s parent booked a meeting with you on {date} at {time}.",
+    whatsapp: 'ptm_teacher_booked',
+  },
   'payslip.ready': {
     title: 'Payslip ready',
     params: ['month', 'amount'],

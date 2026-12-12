@@ -30,6 +30,8 @@ import { EngagementService } from './engagement/service';
 import { registerPayrollRoutes } from './payroll/routes';
 import { registerQrRoutes } from './qr/routes';
 import { QrAttendanceService } from './qr/service';
+import { registerPtmRoutes } from './ptm/routes';
+import { PtmService } from './ptm/service';
 import { PayrollService } from './payroll/service';
 import { registerPracticeRoutes } from './practice/routes';
 import { PracticeService } from './practice/service';
@@ -56,6 +58,7 @@ export interface Modules {
   payroll: PayrollService;
   engagement: EngagementService;
   qr: QrAttendanceService;
+  ptm: PtmService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -90,6 +93,7 @@ export function modulesFor(s: Services): Modules {
     const payroll = new PayrollService(s);
     const engagement = new EngagementService(s, admissions);
     const qr = new QrAttendanceService(s, academics, admissions, attendance);
+    const ptm = new PtmService(s, admissions);
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -110,6 +114,7 @@ export function modulesFor(s: Services): Modules {
       payroll,
       engagement,
       qr,
+      ptm,
       dashboard,
       reports,
     };
@@ -139,6 +144,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerPayrollRoutes(app, s, m.payroll);
   registerEngagementRoutes(app, s, m.engagement, m.admissions, m.attendance);
   registerQrRoutes(app, s, m.qr);
+  registerPtmRoutes(app, s, m.ptm);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
@@ -175,6 +181,10 @@ export function registerModuleJobs(s: Services) {
   // QR attendance: close scanning whose time is up and save the sheet.
   s.jobs.schedule('attendance.qr-close', async () => {
     await m.qr.closeExpired();
+  });
+  // Parent-teacher meetings: a reminder the evening before to each family with a time.
+  s.jobs.daily('ptm.reminders', 18, async (today) => {
+    await m.ptm.remindTomorrow(today);
   });
   s.jobs.schedule('live.attendance', async () => {
     await m.live.autoMark();

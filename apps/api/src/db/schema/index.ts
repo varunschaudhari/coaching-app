@@ -12,3 +12,4 @@ export * from './practice';
 export * from './scholarship';
 export * from './payroll';
 export * from './engagement';
+export * from './ptm';

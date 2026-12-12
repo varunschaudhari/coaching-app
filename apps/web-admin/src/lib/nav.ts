@@ -28,6 +28,7 @@ import {
   Settings,
   Users,
   Trophy,
+  CalendarHeart,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -115,6 +116,7 @@ export const NAV: NavGroup[] = [
       },
       { to: '/syllabus', label: 'nav.syllabus', icon: ListChecks, permission: 'timetable.read' },
       { to: '/leaderboard', label: 'nav.leaderboard', icon: Trophy, permission: 'users.read' },
+      { to: '/meetings', label: 'nav.meetings', icon: CalendarHeart, permission: 'ptm.manage' },
       { to: '/academics', label: 'nav.courses', icon: GraduationCap, permission: 'batches.manage' },
     ],
   },

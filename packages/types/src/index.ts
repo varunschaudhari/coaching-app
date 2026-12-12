@@ -22,3 +22,4 @@ export * from './scholarship';
 export * from './payroll';
 export * from './engagement';
 export * from './qr';
+export * from './ptm';

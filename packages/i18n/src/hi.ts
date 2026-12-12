@@ -38,6 +38,7 @@ export const hi: Dictionary = {
   'nav.scholarships': 'छात्रवृत्ति परीक्षा',
   'nav.payroll': 'शिक्षक वेतन',
   'nav.leaderboard': 'लीडरबोर्ड',
+  'nav.meetings': 'अभिभावक बैठकें',
   'nav.admissions': 'प्रवेश',
   'nav.students': 'छात्र',
   'nav.batches': 'बैच',

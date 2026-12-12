@@ -21,6 +21,7 @@ import { LibraryScreen } from './screens/Library';
 import { LoginScreen } from './screens/Login';
 import { LeaderboardScreen } from './screens/Leaderboard';
 import { ScanQrScreen } from './screens/Qr';
+import { ParentMeetingsScreen, TeacherMeetingsScreen } from './screens/Meetings';
 import { TeacherPayScreen } from './screens/Pay';
 import { MoreScreen, type MoreLink } from './screens/More';
 import { NoticesScreen, useNotices } from './screens/Notices';
@@ -145,6 +146,11 @@ function useTabs(role: AppRole): Tab[] {
         },
         more([
           { label: 'Syllabus', icon: 'library-outline', render: () => <TeacherSyllabusScreen /> },
+          {
+            label: 'Parent meetings',
+            icon: 'people-circle-outline',
+            render: () => <TeacherMeetingsScreen />,
+          },
           { label: 'My pay', icon: 'wallet-outline', render: () => <TeacherPayScreen /> },
           noticeLink,
         ]),
@@ -229,6 +235,11 @@ function useTabs(role: AppRole): Tab[] {
         render: () => <TestsScreen canAttempt={false} />,
       },
       more([
+        {
+          label: 'Parent meetings',
+          icon: 'people-circle-outline',
+          render: () => <ParentMeetingsScreen />,
+        },
         libraryLink,
         practiceLink,
         leaderboardLink,
