@@ -7,7 +7,7 @@ import {
   type AttendanceStatus,
   type SessionAttendance,
 } from '@coaching/types';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   CalendarCheck,
@@ -19,6 +19,7 @@ import {
   MapPin,
   MessageSquareText,
   Percent,
+  QrCode,
   Save,
   TriangleAlert,
   User,
@@ -34,6 +35,7 @@ import {
   STATUS_SHORT,
   STATUS_TONE,
 } from '../components/attendance';
+import { QrAttendanceModal } from '../components/QrAttendance';
 import {
   Alert,
   Avatar,
@@ -472,6 +474,8 @@ function Sheet({ data }: { data: SessionAttendance }) {
   );
   const [search, setSearch] = useState('');
   const [noteFor, setNoteFor] = useState<number | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
+  const qc = useQueryClient();
   const editable = data.editable;
 
   const counts = useMemo(() => {
@@ -520,6 +524,15 @@ function Sheet({ data }: { data: SessionAttendance }) {
 
   return (
     <div className="pb-24">
+      <QrAttendanceModal
+        sessionId={s.id}
+        title={`${s.subjectName} · ${s.batchName}`}
+        open={qrOpen}
+        onClose={() => {
+          setQrOpen(false);
+          void qc.invalidateQueries({ queryKey: attendanceKey });
+        }}
+      />
       <BackLink />
       <PageHeader
         eyebrow={`${s.batchName} · ${formatDate(s.date)}`}
@@ -541,9 +554,16 @@ function Sheet({ data }: { data: SessionAttendance }) {
         }
         actions={
           editable ? (
-            <Button variant="secondary" icon={CheckCheck} onClick={() => markAll('present')}>
-              Everyone else present
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {s.date === todayIst() ? (
+                <Button icon={QrCode} onClick={() => setQrOpen(true)}>
+                  Show QR code
+                </Button>
+              ) : null}
+              <Button variant="secondary" icon={CheckCheck} onClick={() => markAll('present')}>
+                Everyone else present
+              </Button>
+            </div>
           ) : null
         }
       />

@@ -439,6 +439,28 @@ export function SettingsPage() {
                     onChange={(e) => set({ liveReminderMinutes: Number(e.target.value) })}
                     className="max-w-xs"
                   />
+                  <div className="border-t border-slate-100 pt-5">
+                    <p className="text-sm font-semibold text-slate-900">QR attendance</p>
+                    <p className="mt-0.5 text-sm text-slate-500">
+                      Teachers show a code that changes every 20 seconds, and students scan it in
+                      the student app.
+                    </p>
+                  </div>
+                  <Input
+                    label="Scanning counts as late after (minutes)"
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={v.qrLateAfterMinutes}
+                    onChange={(e) => set({ qrLateAfterMinutes: Number(e.target.value) })}
+                    className="max-w-xs"
+                  />
+                  <Toggle
+                    checked={v.qrMarkRestAbsent}
+                    onChange={(qrMarkRestAbsent) => set({ qrMarkRestAbsent })}
+                    label="When scanning closes by itself, mark the rest absent"
+                    description="Their parents get the usual absence message."
+                  />
                 </div>
               )}
             </SettingsForm>

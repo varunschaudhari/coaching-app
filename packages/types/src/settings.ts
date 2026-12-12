@@ -74,6 +74,10 @@ export const attendanceSettingsSchema = z.object({
   liveLateAfterMinutes: z.number().int().min(0).max(120).default(10),
   /** Push a reminder to students this many minutes before an online class (0 to turn off). */
   liveReminderMinutes: z.number().int().min(0).max(120).default(10),
+  /** QR attendance: scanning more than this many minutes after the start counts as late. */
+  qrLateAfterMinutes: z.number().int().min(0).max(120).default(10),
+  /** QR attendance: when scanning closes by itself, mark everyone who didn't scan absent. */
+  qrMarkRestAbsent: z.boolean().default(true),
 });
 
 export const notificationSettingsSchema = z.object({

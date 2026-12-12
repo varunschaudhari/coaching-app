@@ -28,6 +28,8 @@ import { LiveService } from './live/service';
 import { registerEngagementRoutes } from './engagement/routes';
 import { EngagementService } from './engagement/service';
 import { registerPayrollRoutes } from './payroll/routes';
+import { registerQrRoutes } from './qr/routes';
+import { QrAttendanceService } from './qr/service';
 import { PayrollService } from './payroll/service';
 import { registerPracticeRoutes } from './practice/routes';
 import { PracticeService } from './practice/service';
@@ -53,6 +55,7 @@ export interface Modules {
   scholarship: ScholarshipService;
   payroll: PayrollService;
   engagement: EngagementService;
+  qr: QrAttendanceService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -86,6 +89,7 @@ export function modulesFor(s: Services): Modules {
     fees.otherOrders.push({ complete: (o, p) => scholarship.completeOnline(o, p) });
     const payroll = new PayrollService(s);
     const engagement = new EngagementService(s, admissions);
+    const qr = new QrAttendanceService(s, academics, admissions, attendance);
     const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
@@ -105,6 +109,7 @@ export function modulesFor(s: Services): Modules {
       scholarship,
       payroll,
       engagement,
+      qr,
       dashboard,
       reports,
     };
@@ -133,6 +138,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerScholarshipRoutes(app, s, m.scholarship);
   registerPayrollRoutes(app, s, m.payroll);
   registerEngagementRoutes(app, s, m.engagement, m.admissions, m.attendance);
+  registerQrRoutes(app, s, m.qr);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 
@@ -165,6 +171,10 @@ export function registerModuleJobs(s: Services) {
   // Online classes: a push before each starts, and attendance from joins once it ends.
   s.jobs.schedule('live.reminders', async () => {
     await m.live.sendReminders();
+  });
+  // QR attendance: close scanning whose time is up and save the sheet.
+  s.jobs.schedule('attendance.qr-close', async () => {
+    await m.qr.closeExpired();
   });
   s.jobs.schedule('live.attendance', async () => {
     await m.live.autoMark();

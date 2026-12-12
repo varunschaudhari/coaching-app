@@ -29,13 +29,20 @@
         "expo-image-picker",
         {
           "photosPermission": "Lets you attach photos of your work to homework.",
-          "cameraPermission": "Lets you take a photo of your work to hand in homework."
+          "cameraPermission": "Lets you take photos of your work for homework and scan the attendance code in class."
         }
       ],
       [
         "expo-audio",
         {
           "microphonePermission": "Lets you record a voice note to explain a doubt."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lets you take photos of your work for homework and scan the attendance code in class.",
+          "recordAudioAndroid": false
         }
       ]
     ],
