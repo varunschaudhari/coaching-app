@@ -7,10 +7,12 @@ import { ApiProvider, createMobileApi, useApi } from './api';
 import { FamilyProvider, useFamily, useGet } from './hooks';
 import type { AppRole } from './logic';
 import { Navigator, useNav, type Tab } from './nav';
+import { I18nProvider, useSyncLocale, useT } from './i18n';
 import { registerPush } from './push';
 import { SessionProvider, useSession } from './session';
 import { ink, ThemeProvider } from './theme';
 import { Loading } from './ui';
+import type { MessageKey } from '@coaching/i18n';
 import type { Doubt, MyDoubts } from '@coaching/types';
 import { AttendanceScreen } from './screens/Attendance';
 import { MyDoubtsScreen, TeacherDoubtsScreen } from './screens/Doubts';
@@ -32,24 +34,25 @@ import { TestsScreen } from './screens/Tests';
 import { TimetableScreen } from './screens/Timetable';
 
 /** Screens a home card can jump to: a tab where the app has one, otherwise pushed on top. */
-const SCREENS: Record<string, { title: string; render: () => ReactNode }> = {
-  timetable: { title: 'Timetable', render: () => <TimetableScreen /> },
-  attendance: { title: 'Attendance', render: () => <AttendanceScreen /> },
-  fees: { title: 'Fees', render: () => <FeesScreen /> },
-  homework: { title: 'Homework', render: () => <MyHomeworkScreen /> },
-  tests: { title: 'Tests', render: () => <TestsScreen canAttempt={false} /> },
-  notices: { title: 'Notices', render: () => <NoticesScreen /> },
-  library: { title: 'Study material', render: () => <LibraryScreen /> },
-  doubts: { title: 'Doubts', render: () => <MyDoubtsScreen /> },
-  practice: { title: 'Practice', render: () => <PracticeScreen /> },
+const SCREENS: Record<string, { title: MessageKey; render: () => ReactNode }> = {
+  timetable: { title: 'mobile.timetable', render: () => <TimetableScreen /> },
+  attendance: { title: 'mobile.attendance', render: () => <AttendanceScreen /> },
+  fees: { title: 'mobile.fees', render: () => <FeesScreen /> },
+  homework: { title: 'mobile.homework', render: () => <MyHomeworkScreen /> },
+  tests: { title: 'mobile.tests', render: () => <TestsScreen canAttempt={false} /> },
+  notices: { title: 'mobile.notices', render: () => <NoticesScreen /> },
+  library: { title: 'mobile.library', render: () => <LibraryScreen /> },
+  doubts: { title: 'mobile.doubts', render: () => <MyDoubtsScreen /> },
+  practice: { title: 'mobile.practice', render: () => <PracticeScreen /> },
 };
 
 function Home({ role, tabKeys }: { role: AppRole; tabKeys: string[] }) {
   const nav = useNav();
+  const t = useT();
   const goTo = (key: string) => {
     if (tabKeys.includes(key)) return nav.setTab(key);
     const s = SCREENS[key];
-    if (s) nav.push(s.title, s.render);
+    if (s) nav.push(t(s.title), s.render);
   };
   return <FamilyHomeScreen role={role} goTo={goTo} />;
 }
@@ -61,6 +64,7 @@ function FamilySyllabus() {
 }
 
 function useTabs(role: AppRole): Tab[] {
+  const t = useT();
   const notices = useNotices();
   const unread = notices.data?.unread ?? 0;
   // Answered doubts wait on the family; open ones wait on the teacher.
@@ -74,40 +78,40 @@ function useTabs(role: AppRole): Tab[] {
   const waiting = inbox.data?.items.filter((d) => d.status === 'open').length ?? 0;
   return useMemo(() => {
     const libraryLink: MoreLink = {
-      label: 'Study material',
+      label: t('mobile.library'),
       icon: 'folder-open-outline',
       render: () => <LibraryScreen />,
     };
     const practiceLink: MoreLink = {
-      label: 'Practice',
+      label: t('mobile.practice'),
       icon: 'barbell-outline',
       render: () => <PracticeScreen />,
     };
     const leaderboardLink: MoreLink = {
-      label: 'Leaderboard and badges',
+      label: t('mobile.leaderboard'),
       icon: 'trophy-outline',
       render: () => <LeaderboardScreen />,
     };
     const scanQrLink: MoreLink = {
-      label: 'Scan class QR',
+      label: t('mobile.scanQr'),
       icon: 'qr-code-outline',
       render: () => <ScanQrScreen />,
     };
     const doubtsLink: MoreLink = {
-      label: 'Doubts',
+      label: t('mobile.doubts'),
       icon: 'help-buoy-outline',
       render: () => <MyDoubtsScreen />,
       badge: answered,
     };
     const noticeLink: MoreLink = {
-      label: 'Notices',
+      label: t('mobile.notices'),
       icon: 'megaphone-outline',
       render: () => <NoticesScreen />,
       badge: unread,
     };
     const more = (links: MoreLink[]): Tab => ({
       key: 'more',
-      label: 'More',
+      label: t('mobile.more'),
       icon: 'menu-outline',
       iconActive: 'menu',
       badge: unread + (role === 'teacher' ? 0 : answered),
@@ -117,41 +121,45 @@ function useTabs(role: AppRole): Tab[] {
       return [
         {
           key: 'today',
-          label: 'Today',
+          label: t('mobile.todayTab'),
           icon: 'today-outline',
           iconActive: 'today',
           render: () => <TodayScreen />,
         },
         {
           key: 'timetable',
-          label: 'Timetable',
+          label: t('mobile.timetable'),
           icon: 'calendar-outline',
           iconActive: 'calendar',
           render: () => <TeacherTimetable />,
         },
         {
           key: 'homework',
-          label: 'Homework',
+          label: t('mobile.homework'),
           icon: 'book-outline',
           iconActive: 'book',
           render: () => <TeacherHomeworkScreen />,
         },
         {
           key: 'doubts',
-          label: 'Doubts',
+          label: t('mobile.doubts'),
           icon: 'help-buoy-outline',
           iconActive: 'help-buoy',
           badge: waiting,
           render: () => <TeacherDoubtsScreen />,
         },
         more([
-          { label: 'Syllabus', icon: 'library-outline', render: () => <TeacherSyllabusScreen /> },
           {
-            label: 'Parent meetings',
+            label: t('mobile.syllabus'),
+            icon: 'library-outline',
+            render: () => <TeacherSyllabusScreen />,
+          },
+          {
+            label: t('mobile.meetings'),
             icon: 'people-circle-outline',
             render: () => <TeacherMeetingsScreen />,
           },
-          { label: 'My pay', icon: 'wallet-outline', render: () => <TeacherPayScreen /> },
+          { label: t('mobile.myPay'), icon: 'wallet-outline', render: () => <TeacherPayScreen /> },
           noticeLink,
         ]),
       ];
@@ -161,28 +169,28 @@ function useTabs(role: AppRole): Tab[] {
       return [
         {
           key: 'home',
-          label: 'Home',
+          label: t('mobile.home'),
           icon: 'home-outline',
           iconActive: 'home',
           render: () => <Home role={role} tabKeys={keys} />,
         },
         {
           key: 'timetable',
-          label: 'Timetable',
+          label: t('mobile.timetable'),
           icon: 'calendar-outline',
           iconActive: 'calendar',
           render: () => <TimetableScreen />,
         },
         {
           key: 'homework',
-          label: 'Homework',
+          label: t('mobile.homework'),
           icon: 'book-outline',
           iconActive: 'book',
           render: () => <MyHomeworkScreen />,
         },
         {
           key: 'tests',
-          label: 'Tests',
+          label: t('mobile.tests'),
           icon: 'ribbon-outline',
           iconActive: 'ribbon',
           render: () => <TestsScreen canAttempt />,
@@ -194,12 +202,16 @@ function useTabs(role: AppRole): Tab[] {
           leaderboardLink,
           doubtsLink,
           {
-            label: 'Attendance',
+            label: t('mobile.attendance'),
             icon: 'checkmark-circle-outline',
             render: () => <AttendanceScreen />,
           },
-          { label: 'Fees and receipts', icon: 'wallet-outline', render: () => <FeesScreen /> },
-          { label: 'Syllabus', icon: 'library-outline', render: () => <FamilySyllabus /> },
+          { label: t('mobile.feesReceipts'), icon: 'wallet-outline', render: () => <FeesScreen /> },
+          {
+            label: t('mobile.syllabus'),
+            icon: 'library-outline',
+            render: () => <FamilySyllabus />,
+          },
           noticeLink,
         ]),
       ];
@@ -208,35 +220,35 @@ function useTabs(role: AppRole): Tab[] {
     return [
       {
         key: 'home',
-        label: 'Home',
+        label: t('mobile.home'),
         icon: 'home-outline',
         iconActive: 'home',
         render: () => <Home role={role} tabKeys={keys} />,
       },
       {
         key: 'attendance',
-        label: 'Attendance',
+        label: t('mobile.attendance'),
         icon: 'checkmark-circle-outline',
         iconActive: 'checkmark-circle',
         render: () => <AttendanceScreen />,
       },
       {
         key: 'fees',
-        label: 'Fees',
+        label: t('mobile.fees'),
         icon: 'wallet-outline',
         iconActive: 'wallet',
         render: () => <FeesScreen />,
       },
       {
         key: 'tests',
-        label: 'Results',
+        label: t('mobile.results'),
         icon: 'ribbon-outline',
         iconActive: 'ribbon',
         render: () => <TestsScreen canAttempt={false} />,
       },
       more([
         {
-          label: 'Parent meetings',
+          label: t('mobile.meetings'),
           icon: 'people-circle-outline',
           render: () => <ParentMeetingsScreen />,
         },
@@ -244,13 +256,17 @@ function useTabs(role: AppRole): Tab[] {
         practiceLink,
         leaderboardLink,
         doubtsLink,
-        { label: 'Timetable', icon: 'calendar-outline', render: () => <TimetableScreen /> },
-        { label: 'Homework', icon: 'book-outline', render: () => <MyHomeworkScreen /> },
-        { label: 'Syllabus', icon: 'library-outline', render: () => <FamilySyllabus /> },
+        {
+          label: t('mobile.timetable'),
+          icon: 'calendar-outline',
+          render: () => <TimetableScreen />,
+        },
+        { label: t('mobile.homework'), icon: 'book-outline', render: () => <MyHomeworkScreen /> },
+        { label: t('mobile.syllabus'), icon: 'library-outline', render: () => <FamilySyllabus /> },
         noticeLink,
       ]),
     ];
-  }, [role, unread, answered, waiting]);
+  }, [t, role, unread, answered, waiting]);
 }
 
 function TeacherTimetable() {
@@ -271,6 +287,7 @@ function TeacherTimetable() {
 function SignedIn({ role }: { role: AppRole }) {
   const api = useApi();
   const tabs = useTabs(role);
+  useSyncLocale(api);
   useEffect(() => {
     void registerPush(api);
   }, [api]);
@@ -324,10 +341,12 @@ export function CoachingApp({ role, apiUrl }: { role: AppRole; apiUrl: string })
       <QueryClientProvider client={qc}>
         <ApiProvider api={api}>
           <ThemeProvider>
-            <SessionProvider role={role}>
-              <StatusBar style="dark" />
-              <Root role={role} />
-            </SessionProvider>
+            <I18nProvider>
+              <SessionProvider role={role}>
+                <StatusBar style="dark" />
+                <Root role={role} />
+              </SessionProvider>
+            </I18nProvider>
           </ThemeProvider>
         </ApiProvider>
       </QueryClientProvider>

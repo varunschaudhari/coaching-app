@@ -34,4 +34,11 @@ describe('i18n', () => {
     expect(greetingKey(new Date('2026-12-12T03:00:00Z'))).toBe('greeting.morning');
     expect(greetingKey(new Date('2026-12-12T14:00:00Z'))).toBe('greeting.evening');
   });
+
+  it('translates every phone app string into Hindi and Marathi', () => {
+    const mobile = Object.keys(en).filter((k) => k.startsWith('mobile.'));
+    for (const dict of [hi, mr]) {
+      expect(mobile.filter((k) => !(k in dict))).toEqual([]);
+    }
+  });
 });

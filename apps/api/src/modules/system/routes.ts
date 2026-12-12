@@ -1,17 +1,19 @@
 import {
+  preferencesBodySchema,
   pushTokenBodySchema,
   SETTINGS_KEYS,
   SETTINGS_SCHEMAS,
   type NotificationLogEntry,
   type PublicSettings,
   type SettingsKey,
+  type UserPreferences,
 } from '@coaching/types';
 import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth, requirePermission } from '../../auth/guard';
 import type { Services } from '../../core/services';
-import { notificationLogs, pushTokens, users } from '../../db/schema';
+import { notificationLogs, pushTokens, userPreferences, users } from '../../db/schema';
 import { parseOrThrow } from '../../errors';
 import { actor, badRequest, who } from '../../http';
 
@@ -82,6 +84,24 @@ export function registerSystemRoutes(app: FastifyInstance, s: Services) {
       .values({ userId, token: body.token, platform: body.platform, lastSeenAt: now })
       .onDuplicateKeyUpdate({ set: { userId, platform: body.platform, lastSeenAt: now } });
     return reply.status(204).send();
+  });
+
+  app.get('/me/preferences', { preHandler: requireAuth }, async (request) => {
+    const [row] = await s.db
+      .select({ locale: userPreferences.locale })
+      .from(userPreferences)
+      .where(eq(userPreferences.userId, actor(request).id));
+    return { locale: (row?.locale ?? 'en') as UserPreferences['locale'] } satisfies UserPreferences;
+  });
+
+  /** The language of the app; push messages to this person follow it. */
+  app.put('/me/preferences', { preHandler: requireAuth }, async (request) => {
+    const body = parseOrThrow(preferencesBodySchema, request.body);
+    await s.db
+      .insert(userPreferences)
+      .values({ userId: actor(request).id, locale: body.locale })
+      .onDuplicateKeyUpdate({ set: { locale: body.locale } });
+    return body satisfies UserPreferences;
   });
 
   app.delete('/me/push-tokens', { preHandler: requireAuth }, async (request, reply) => {

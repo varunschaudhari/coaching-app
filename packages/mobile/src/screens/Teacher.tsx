@@ -9,7 +9,8 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useApi } from '../api';
 import { useGet, useWrite } from '../hooks';
-import { addDays, formatDate, formatTime, greeting, nextClass, nowHhmm, todayIst } from '../logic';
+import { helloKey, plural, useT } from '../i18n';
+import { addDays, formatDate, formatTime, nextClass, nowHhmm, todayIst } from '../logic';
 import { useNav } from '../nav';
 import { TeacherQrScreen } from './Qr';
 import { useUser } from '../session';
@@ -60,6 +61,7 @@ export function useTeacherBatches() {
 
 export function TodayScreen() {
   const user = useUser();
+  const t = useT();
   const theme = useTheme();
   const nav = useNav();
   const today = todayIst();
@@ -97,15 +99,15 @@ export function TodayScreen() {
           }}
         >
           <T v="small" color={theme.onBrand} style={{ opacity: 0.85 }}>
-            {greeting(new Date())},
+            {t(helloKey(new Date()))},
           </T>
           <T v="display" color={theme.onBrand}>
             {user.name.split(' ')[0]}
           </T>
           <T v="small" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
             {live.length
-              ? `${live.length} ${live.length === 1 ? 'class' : 'classes'} today`
-              : 'No classes today'}
+              ? plural(t, live.length, 'mobile.classesOne', 'mobile.classesMany')
+              : t('mobile.noClasses')}
           </T>
         </View>
       }

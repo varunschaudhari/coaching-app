@@ -14,7 +14,6 @@ import {
   attendanceHeadroom,
   dueLabel,
   formatTime,
-  greeting,
   homeworkState,
   nextClass,
   nowHhmm,
@@ -23,6 +22,7 @@ import {
   todayIst,
   type AppRole,
 } from '../logic';
+import { helloKey, plural, useT } from '../i18n';
 import { useNav } from '../nav';
 import { useUser } from '../session';
 import { radius, space, tones, useTheme } from '../theme';
@@ -38,6 +38,7 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
   const user = useUser();
   const theme = useTheme();
   const nav = useNav();
+  const t = useT();
   const today = todayIst();
   const { children, childId } = useFamily();
   const child = children.find((c) => c.id === childId);
@@ -103,14 +104,14 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           }}
         >
           <T v="small" color={theme.onBrand} style={{ opacity: 0.85 }}>
-            {greeting(new Date())},
+            {t(helloKey(new Date()))},
           </T>
           <T v="display" color={theme.onBrand}>
             {user.name.split(' ')[0]}
           </T>
           <T v="small" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
             {role === 'parent' && child
-              ? `Here's how ${name} is doing`
+              ? t('mobile.childDoing', { name })
               : (child?.batches.map((b) => b.name).join(', ') ?? theme.appName)}
           </T>
         </View>
@@ -123,9 +124,12 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
       ) : next ? (
         <Card onPress={() => goTo('timetable')} style={{ borderColor: theme.brand[200] }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <T v="label">{next.live ? 'In class now' : 'Next class'}</T>
+            <T v="label">{t(next.live ? 'mobile.inClassNow' : 'mobile.nextClass')}</T>
             <Badge
-              label={`${formatTime(next.session.startTime)} to ${formatTime(next.session.endTime)}`}
+              label={t('mobile.timeRange', {
+                start: formatTime(next.session.startTime),
+                end: formatTime(next.session.endTime),
+              })}
               tone={next.live ? 'good' : 'info'}
             />
           </Row>
@@ -133,7 +137,10 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
             {next.session.subjectName}
           </T>
           <T v="small">
-            {[next.session.teacherName, next.session.live ? 'Online' : next.session.roomName]
+            {[
+              next.session.teacherName,
+              next.session.live ? t('mobile.online') : next.session.roomName,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </T>
@@ -144,8 +151,8 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           <Row>
             <IconTile name="sunny-outline" tone="brand" />
             <View style={{ flex: 1 }}>
-              <T v="heading">No more classes today</T>
-              <T v="small">See the week's timetable</T>
+              <T v="heading">{t('mobile.noMoreClasses')}</T>
+              <T v="small">{t('mobile.seeWeek')}</T>
             </View>
           </Row>
         </Card>
@@ -163,9 +170,9 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           <Row>
             <IconTile name="wallet-outline" tone="warn" />
             <View style={{ flex: 1 }}>
-              <T v="heading">{rupees(myFees.dueNow)} due</T>
+              <T v="heading">{t('mobile.amountDue', { amount: rupees(myFees.dueNow) })}</T>
               <T v="small">
-                {fees.data?.onlineEnabled ? 'Tap to pay online' : 'Pay at the front desk'}
+                {t(fees.data?.onlineEnabled ? 'mobile.tapToPay' : 'mobile.payAtDesk')}
               </T>
             </View>
           </Row>
@@ -174,27 +181,32 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
 
       {myAtt ? (
         <Section
-          title="Attendance, last 30 days"
-          action="Details"
+          title={t('mobile.attendance30')}
+          action={t('mobile.details')}
           onAction={() => goTo('attendance')}
         >
           <AttendanceSummary counts={myAtt.counts} compact />
           {headroom && 'mustAttend' in headroom ? (
             <T v="small" color={tones.bad.fg} style={{ marginTop: space.sm }}>
-              {name || 'You'} need{name ? 's' : ''} to attend the next {headroom.mustAttend} classes
-              to get back to 75%.
+              {name
+                ? t('mobile.mustAttendChild', { name, count: headroom.mustAttend })
+                : t('mobile.mustAttendYou', { count: headroom.mustAttend })}
             </T>
           ) : null}
         </Section>
       ) : null}
 
-      <Section title="Homework" action="All" onAction={() => goTo('homework')}>
+      <Section
+        title={t('mobile.homework')}
+        action={t('mobile.all')}
+        onAction={() => goTo('homework')}
+      >
         <Card padded={false}>
           {!pending.length ? (
             <ListItem
               left={<IconTile name="checkmark-done" tone="good" />}
-              title="All caught up"
-              subtitle="Nothing due right now"
+              title={t('mobile.caughtUp')}
+              subtitle={t('mobile.nothingDue')}
             />
           ) : (
             pending.slice(0, 3).map((h) => {
@@ -218,13 +230,13 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
       </Section>
 
       {latest || upcomingTest ? (
-        <Section title="Tests" action="All" onAction={() => goTo('tests')}>
+        <Section title={t('mobile.tests')} action={t('mobile.all')} onAction={() => goTo('tests')}>
           <Card padded={false}>
             {upcomingTest ? (
               <ListItem
                 left={<IconTile name="calendar-outline" tone="info" />}
                 title={upcomingTest.name}
-                subtitle={`${relativeDay(upcomingTest.date, today)}${upcomingTest.startTime ? `, ${formatTime(upcomingTest.startTime)}` : ''} · ${upcomingTest.maxMarks} marks`}
+                subtitle={`${relativeDay(upcomingTest.date, today)}${upcomingTest.startTime ? `, ${formatTime(upcomingTest.startTime)}` : ''} · ${t('mobile.marks', { count: upcomingTest.maxMarks })}`}
                 onPress={() => goTo('tests')}
               />
             ) : null}
@@ -234,8 +246,8 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
                 title={latest.name}
                 subtitle={
                   latest.absent
-                    ? 'Absent'
-                    : `${latest.total ?? '-'} / ${latest.maxMarks}${latest.rank ? ` · rank ${latest.rank} of ${latest.outOf}` : ''}`
+                    ? t('mobile.absent')
+                    : `${latest.total ?? '-'} / ${latest.maxMarks}${latest.rank ? ` · ${t('mobile.rank', { rank: latest.rank, outOf: latest.outOf })}` : ''}`
                 }
                 right={
                   latest.percent !== null ? (
@@ -254,12 +266,12 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           <Card onPress={() => goTo('library')}>
             <IconTile name="folder-open-outline" tone="brand" />
             <T v="label" style={{ marginTop: space.sm }}>
-              Study material
+              {t('mobile.library')}
             </T>
             <T v="caption">
               {toWatch
-                ? `${toWatch} lecture${toWatch === 1 ? '' : 's'} to watch`
-                : `${myLibrary.length} shared`}
+                ? plural(t, toWatch, 'mobile.lecturesOne', 'mobile.lecturesMany')
+                : t('mobile.shared', { count: myLibrary.length })}
             </T>
           </Card>
         </View>
@@ -267,9 +279,13 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
           <Card onPress={() => goTo('doubts')}>
             <IconTile name="help-buoy-outline" tone="info" />
             <T v="label" style={{ marginTop: space.sm }}>
-              Doubts
+              {t('mobile.doubts')}
             </T>
-            <T v="caption">{answeredDoubts ? `${answeredDoubts} answered` : 'Ask your teacher'}</T>
+            <T v="caption">
+              {answeredDoubts
+                ? t('mobile.answered', { count: answeredDoubts })
+                : t('mobile.askTeacher')}
+            </T>
           </Card>
         </View>
       </Row>
@@ -278,24 +294,28 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
         <Row>
           <IconTile name="barbell-outline" tone={weakCount ? 'warn' : 'good'} />
           <View style={{ flex: 1 }}>
-            <T v="heading">Practice</T>
+            <T v="heading">{t('mobile.practice')}</T>
             <T v="small">
               {weakCount
-                ? `${weakCount} chapter${weakCount === 1 ? '' : 's'} to work on`
-                : 'Ten quick questions, checked as you go'}
+                ? plural(t, weakCount, 'mobile.chaptersOne', 'mobile.chaptersMany')
+                : t('mobile.practiceHint')}
             </T>
           </View>
         </Row>
       </Card>
 
       {unread.length ? (
-        <Section title="New notices" action="All" onAction={() => goTo('notices')}>
+        <Section
+          title={t('mobile.newNotices')}
+          action={t('mobile.all')}
+          onAction={() => goTo('notices')}
+        >
           <View style={{ gap: space.sm }}>
             {unread.map((n) => (
               <NoticeCard
                 key={n.id}
                 n={n}
-                onPress={() => nav.push('Notice', () => <NoticeScreen n={n} />)}
+                onPress={() => nav.push(t('mobile.notice'), () => <NoticeScreen n={n} />)}
               />
             ))}
           </View>

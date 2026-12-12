@@ -43,6 +43,15 @@ export interface JobSummary {
   recentFailures: Array<{ id: number; type: string; lastError: string | null; updatedAt: string }>;
 }
 
+/** Languages the apps and push messages come in. */
+export const APP_LOCALES = ['en', 'hi', 'mr'] as const;
+export type AppLocale = (typeof APP_LOCALES)[number];
+
+export const preferencesBodySchema = z.object({ locale: z.enum(APP_LOCALES) });
+export interface UserPreferences {
+  locale: AppLocale;
+}
+
 export const pushTokenBodySchema = z.object({
   token: z.string().trim().min(10).max(255),
   platform: z.enum(['android', 'ios', 'web']),

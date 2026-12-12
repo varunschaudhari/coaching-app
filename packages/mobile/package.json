@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@coaching/api-client": "workspace:*",
+    "@coaching/i18n": "workspace:*",
     "@coaching/theme": "workspace:*",
     "@coaching/types": "workspace:*",
     "@expo/vector-icons": "^15.0.2",

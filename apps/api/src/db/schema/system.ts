@@ -78,6 +78,8 @@ export const notificationLogs = mysqlTable(
     error: varchar('error', { length: 500 }),
     /** Which notice or event caused it, for example notice:12 or due:40. */
     source: varchar('source', { length: 64 }),
+    /** The language a push message was written in; null means English. */
+    locale: varchar('locale', { length: 5 }),
     createdAt: createdAt(),
     sentAt: ts('sent_at'),
   },
@@ -87,6 +89,15 @@ export const notificationLogs = mysqlTable(
     index('notif_created_idx').on(t.createdAt),
   ],
 );
+
+/** Each person's own choices, such as the language of the app and of push messages. */
+export const userPreferences = mysqlTable('user_preferences', {
+  userId: ref('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  locale: varchar('locale', { length: 5 }).notNull().default('en'),
+  updatedAt: updatedAt(),
+});
 
 /** Expo push tokens from the three mobile apps. */
 export const pushTokens = mysqlTable(
