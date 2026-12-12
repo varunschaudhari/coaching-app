@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hashSessionToken } from '../src/auth/crypto';
+import { loadConfig } from '../src/config';
 import { createTestContext, login, PHONES, STAFF_PASSWORD, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -168,5 +169,63 @@ describe('OTP verify', () => {
     });
     expect(me.json().permissions).toContain('staff.manage');
     expect(me.json().permissions).toContain('refunds.approve');
+  });
+});
+
+describe('store review sign-in', () => {
+  const review = { phones: [PHONES.parent], code: '246810' };
+
+  it('signs the review number in with the fixed code and sends no SMS', async () => {
+    ctx = await createTestContext({ reviewLogin: review });
+    expect((await requestOtp(PHONES.parent)).statusCode).toBe(200);
+    expect(ctx.sms.sent).toHaveLength(0);
+    expect((await verify(PHONES.parent, '135790')).statusCode).toBe(401);
+    expect((await verify(PHONES.parent, '246810')).statusCode).toBe(200);
+  });
+
+  it('still asks for a code first and leaves other numbers alone', async () => {
+    ctx = await createTestContext({ reviewLogin: review });
+    expect((await verify(PHONES.parent, '246810')).statusCode).toBe(401);
+    await requestOtp(PHONES.student);
+    expect(ctx.sms.sent.map((s) => s.phone)).toEqual([PHONES.student]);
+    expect(ctx.sms.lastCode(PHONES.student)).not.toBe('246810');
+  });
+
+  it('keeps the staff password for staff review numbers', async () => {
+    ctx = await createTestContext({ reviewLogin: { phones: [PHONES.owner], code: '246810' } });
+    await requestOtp(PHONES.owner);
+    expect((await verify(PHONES.owner, '246810')).statusCode).not.toBe(200);
+    expect((await verify(PHONES.owner, '246810', STAFF_PASSWORD)).statusCode).toBe(200);
+  });
+});
+
+describe('review sign-in settings', () => {
+  const base = {
+    DATABASE_URL: 'mysql://u:p@localhost:3306/db',
+    AUTH_SECRET: 'x'.repeat(40),
+  };
+
+  it('is off unless both values are set', () => {
+    expect(loadConfig(base).reviewLogin).toBeUndefined();
+    expect(() => loadConfig({ ...base, REVIEW_LOGIN_CODE: '246810' })).toThrow(/both/);
+    expect(() => loadConfig({ ...base, REVIEW_LOGIN_PHONES: '9800000005' })).toThrow(/both/);
+  });
+
+  it('normalises the numbers and checks the code', () => {
+    const config = loadConfig({
+      ...base,
+      REVIEW_LOGIN_PHONES: '98000 00005, +919800000004',
+      REVIEW_LOGIN_CODE: '246810',
+    });
+    expect(config.reviewLogin).toEqual({
+      phones: ['+919800000005', '+919800000004'],
+      code: '246810',
+    });
+    expect(() =>
+      loadConfig({ ...base, REVIEW_LOGIN_PHONES: '9800000005', REVIEW_LOGIN_CODE: '111111' }),
+    ).toThrow(/digits/);
+    expect(() =>
+      loadConfig({ ...base, REVIEW_LOGIN_PHONES: '12345', REVIEW_LOGIN_CODE: '246810' }),
+    ).toThrow(/mobile/);
   });
 });

@@ -6,7 +6,7 @@ import {
   type RequestOtpResponse,
 } from '@coaching/types';
 import type { FastifyBaseLogger } from 'fastify';
-import type { OtpPolicy } from '../config';
+import type { OtpPolicy, ReviewLogin } from '../config';
 import { AppError } from '../errors';
 import type { Repositories, UserRecord } from '../repositories/types';
 import type { SmsProvider } from '../notify/providers';
@@ -26,6 +26,8 @@ export interface AuthServiceDeps {
   permissions: PermissionService;
   secret: string;
   otp: OtpPolicy;
+  /** Store reviewers' demo numbers, which use a fixed code and get no SMS. */
+  reviewLogin?: ReviewLogin;
   sessionTtlMs: number;
   now: () => Date;
   log: Pick<FastifyBaseLogger, 'info' | 'warn' | 'error'>;
@@ -88,7 +90,8 @@ export class AuthService {
       );
     }
 
-    const code = generateOtp();
+    const review = this.deps.reviewLogin?.phones.includes(phone) ? this.deps.reviewLogin : null;
+    const code = review ? review.code : generateOtp();
     await repos.otps.consumeAllForPhone(phone, now);
     await repos.otps.create({
       phone,
@@ -99,7 +102,9 @@ export class AuthService {
     });
 
     const user = await repos.users.findByPhone(phone);
-    if (user?.isActive) {
+    if (review) {
+      this.deps.log.warn({ phone: maskPhone(phone) }, 'Review sign-in code issued; no SMS sent');
+    } else if (user?.isActive) {
       try {
         await this.deps.sms.sendOtp(phone, code);
       } catch (error) {

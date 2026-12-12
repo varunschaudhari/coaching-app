@@ -67,7 +67,7 @@ export const PHONES = {
   unknown: '+919800000099',
 } as const;
 
-export async function createTestContext() {
+export async function createTestContext(overrides: Partial<AppConfig> = {}) {
   const { repos, tables } = createMemoryRepositories();
   const sms = new FakeSms();
   const clock = new TestClock();
@@ -88,7 +88,13 @@ export async function createTestContext() {
   await seed('Student Kabir', PHONES.student, 'student');
   await seed('Parent Sunita', PHONES.parent, 'parent');
 
-  const app = await buildApp({ config: testConfig, repos, sms, now: clock.now, logger: false });
+  const app = await buildApp({
+    config: { ...testConfig, ...overrides },
+    repos,
+    sms,
+    now: clock.now,
+    logger: false,
+  });
   return { app, repos, tables, sms, clock };
 }
 
