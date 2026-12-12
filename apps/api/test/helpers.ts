@@ -54,6 +54,7 @@ export const testConfig: AppConfig = {
   publicApiUrl: 'http://api.test',
   // No keys: the payment gateway runs in its built-in test mode.
   razorpay: {},
+  vdocipher: {},
   otp: DEFAULT_OTP_POLICY,
 };
 

@@ -30,6 +30,8 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  /** VdoCipher API secret, for DRM-protected recorded lectures. YouTube needs nothing. */
+  VDOCIPHER_API_SECRET: z.string().optional(),
 });
 
 export interface OtpPolicy {
@@ -68,6 +70,7 @@ export interface AppConfig {
   uploadDir: string;
   publicApiUrl: string;
   razorpay: { keyId?: string; keySecret?: string; webhookSecret?: string };
+  vdocipher: { apiSecret?: string };
   otp: OtpPolicy;
 }
 
@@ -131,6 +134,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       keySecret: e.RAZORPAY_KEY_SECRET,
       webhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
     },
+    vdocipher: { apiSecret: e.VDOCIPHER_API_SECRET || undefined },
     otp: DEFAULT_OTP_POLICY,
   };
 }

@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
+import { FILE_PURPOSES } from '@coaching/types';
 import { batches, classSessions, subjects, topics } from './academics';
 import { students } from './admissions';
 import { users } from './auth';
@@ -17,7 +18,7 @@ import { createdAt, day, id, jsonText, ref, ts, updatedAt } from './columns';
 
 /**
  * Uploaded files. A file belongs to its uploader until it is attached to homework, a
- * submission or a notice; from then on whoever may see that thing may download it.
+ * submission, a notice, study material or a doubt; from then on whoever may see that thing may download it.
  */
 export const files = mysqlTable(
   'files',
@@ -30,8 +31,8 @@ export const files = mysqlTable(
     size: int('size').notNull(),
     sha256: varchar('sha256', { length: 64 }).notNull(),
     uploadedBy: ref('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
-    purpose: mysqlEnum('purpose', ['homework', 'submission', 'notice']),
-    /** The homework, submission or notice id once attached. */
+    purpose: mysqlEnum('purpose', FILE_PURPOSES),
+    /** The id of what it is attached to. */
     refId: ref('ref_id'),
     createdAt: createdAt(),
   },

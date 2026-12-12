@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.coaching.student",
-      "permissions": ["CAMERA"]
+      "permissions": ["CAMERA", "RECORD_AUDIO"]
     },
     "ios": {
       "bundleIdentifier": "com.coaching.student",
@@ -30,6 +30,12 @@
         {
           "photosPermission": "Lets you attach photos of your work to homework.",
           "cameraPermission": "Lets you take a photo of your work to hand in homework."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Lets you record a voice note to explain a doubt."
         }
       ]
     ],

@@ -20,6 +20,9 @@ import { NoticesService } from './homework/notices';
 import { registerHomeworkRoutes } from './homework/routes';
 import { HomeworkService } from './homework/service';
 import { SyllabusService } from './homework/syllabus';
+import { DoubtsService } from './library/doubts';
+import { registerLibraryRoutes } from './library/routes';
+import { LibraryService } from './library/service';
 import { registerSystemRoutes } from './system/routes';
 
 /** The feature modules' services, shared by routes and jobs and wired to each other here. */
@@ -33,6 +36,8 @@ export interface Modules {
   homework: HomeworkService;
   syllabus: SyllabusService;
   notices: NoticesService;
+  library: LibraryService;
+  doubts: DoubtsService;
   dashboard: DashboardService;
   reports: ReportsService;
 }
@@ -55,7 +60,9 @@ export function modulesFor(s: Services): Modules {
     const homework = new HomeworkService(s, admissions, attendance, files);
     const syllabus = new SyllabusService(s, attendance);
     const notices = new NoticesService(s, files);
-    const dashboard = new DashboardService(s, fees, attendance, homework);
+    const library = new LibraryService(s, admissions, attendance, files);
+    const doubts = new DoubtsService(s, admissions, attendance, files);
+    const dashboard = new DashboardService(s, fees, attendance, homework, doubts);
     const reports = new ReportsService(s, admissions, fees, attendance, exams, homework);
     m = {
       academics,
@@ -67,6 +74,8 @@ export function modulesFor(s: Services): Modules {
       homework,
       syllabus,
       notices,
+      library,
+      doubts,
       dashboard,
       reports,
     };
@@ -89,6 +98,7 @@ export function registerModuleRoutes(app: FastifyInstance, s: Services) {
   registerExamsRoutes(app, s, m.exams, m.attendance, m.admissions);
   registerFilesRoutes(app, m.files);
   registerHomeworkRoutes(app, s, m.homework, m.syllabus, m.notices, m.admissions);
+  registerLibraryRoutes(app, s, m.library, m.doubts);
   registerDashboardRoutes(app, s, m.dashboard, m.reports);
 }
 

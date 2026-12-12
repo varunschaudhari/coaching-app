@@ -4,10 +4,16 @@ import { dateSchema, idSchema, optionalText, trimmed } from './common';
 // ---------------- Files ----------------
 
 /** What a file was uploaded for; decides who may download it. */
-export const FILE_PURPOSES = ['homework', 'submission', 'notice'] as const;
+export const FILE_PURPOSES = [
+  'homework',
+  'submission',
+  'notice',
+  'material',
+  'doubt_message',
+] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 
-/** Types accepted for upload: documents, pictures and common office files. */
+/** Types accepted for upload: documents, pictures, common office files and voice notes. */
 export const UPLOAD_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
@@ -21,6 +27,14 @@ export const UPLOAD_MIME_TYPES = [
   'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'text/plain',
+  // Voice notes from the apps
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/aac',
+  'audio/mpeg',
+  'audio/webm',
+  'audio/ogg',
 ] as const;
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;

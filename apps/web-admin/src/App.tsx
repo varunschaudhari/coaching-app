@@ -49,6 +49,13 @@ const HomeworkPage = lazy(() =>
 const HomeworkDetailPage = lazy(() =>
   import('./pages/HomeworkPage').then((m) => ({ default: m.HomeworkDetailPage })),
 );
+const LibraryPage = lazy(() =>
+  import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })),
+);
+const DoubtsPage = lazy(() =>
+  import('./pages/DoubtsPage').then((m) => ({ default: m.DoubtsPage })),
+);
+const DoubtPage = lazy(() => import('./pages/DoubtsPage').then((m) => ({ default: m.DoubtPage })));
 const SyllabusPage = lazy(() =>
   import('./pages/SyllabusPage').then((m) => ({ default: m.SyllabusPage })),
 );
@@ -97,6 +104,9 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'tests/:id', element: <TestPage />, permission: 'tests.manage' },
   { path: 'homework', element: <HomeworkPage />, permission: 'homework.manage' },
   { path: 'homework/:id', element: <HomeworkDetailPage />, permission: 'homework.manage' },
+  { path: 'library', element: <LibraryPage />, permission: 'materials.manage' },
+  { path: 'doubts', element: <DoubtsPage />, permission: 'doubts.answer' },
+  { path: 'doubts/:id', element: <DoubtPage />, permission: 'doubts.answer' },
   { path: 'syllabus', element: <SyllabusPage />, permission: 'timetable.read' },
   { path: 'syllabus/:batchId', element: <BatchSyllabusPage />, permission: 'timetable.read' },
   { path: 'notices', element: <NoticesPage />, permission: 'notices.send' },
