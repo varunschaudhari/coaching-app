@@ -54,6 +54,7 @@ export async function buildApp(deps: AppDeps) {
     permissions,
     secret: config.authSecret,
     otp: config.otp,
+    reviewLogin: config.reviewLogin,
     sessionTtlMs: config.sessionTtlMs,
     now,
     log: app.log,

@@ -1,3 +1,4 @@
+import { normalizeIndianMobile, OTP_LENGTH } from '@coaching/types';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -32,6 +33,12 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   /** VdoCipher API secret, for DRM-protected recorded lectures. YouTube needs nothing. */
   VDOCIPHER_API_SECRET: z.string().optional(),
+  /**
+   * For App Store and Play Store review only: these numbers sign in with REVIEW_LOGIN_CODE and
+   * get no SMS. Point them at demo accounts and remove both once the apps are approved.
+   */
+  REVIEW_LOGIN_PHONES: z.string().optional(),
+  REVIEW_LOGIN_CODE: z.string().optional(),
 });
 
 export interface OtpPolicy {
@@ -72,6 +79,33 @@ export interface AppConfig {
   razorpay: { keyId?: string; keySecret?: string; webhookSecret?: string };
   vdocipher: { apiSecret?: string };
   otp: OtpPolicy;
+  /** Fixed sign-in code for store reviewers' demo numbers; empty when not set. */
+  reviewLogin?: ReviewLogin;
+}
+
+export interface ReviewLogin {
+  phones: string[];
+  code: string;
+}
+
+function parseReviewLogin(phones?: string, code?: string): ReviewLogin | undefined {
+  const list = (phones ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!list.length && !code) return undefined;
+  if (!list.length || !code) {
+    throw new Error('Set both REVIEW_LOGIN_PHONES and REVIEW_LOGIN_CODE, or neither.');
+  }
+  if (!new RegExp(`^\\d{${OTP_LENGTH}}$`).test(code) || /^(\d)\1+$/.test(code)) {
+    throw new Error(`REVIEW_LOGIN_CODE must be ${OTP_LENGTH} digits and not all the same.`);
+  }
+  const normalized = list.map((p) => {
+    const n = normalizeIndianMobile(p);
+    if (!n) throw new Error(`REVIEW_LOGIN_PHONES has a number that is not a mobile: ${p}`);
+    return n;
+  });
+  return { phones: normalized, code };
 }
 
 export const DEFAULT_OTP_POLICY: OtpPolicy = {
@@ -136,5 +170,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     },
     vdocipher: { apiSecret: e.VDOCIPHER_API_SECRET || undefined },
     otp: DEFAULT_OTP_POLICY,
+    reviewLogin: parseReviewLogin(e.REVIEW_LOGIN_PHONES, e.REVIEW_LOGIN_CODE),
   };
 }
