@@ -43,6 +43,24 @@ const RefundsPage = lazy(() =>
 const ReceiptPage = lazy(() =>
   import('./pages/ReceiptPage').then((m) => ({ default: m.ReceiptPage })),
 );
+const HomeworkPage = lazy(() =>
+  import('./pages/HomeworkPage').then((m) => ({ default: m.HomeworkPage })),
+);
+const HomeworkDetailPage = lazy(() =>
+  import('./pages/HomeworkPage').then((m) => ({ default: m.HomeworkDetailPage })),
+);
+const SyllabusPage = lazy(() =>
+  import('./pages/SyllabusPage').then((m) => ({ default: m.SyllabusPage })),
+);
+const BatchSyllabusPage = lazy(() =>
+  import('./pages/SyllabusPage').then((m) => ({ default: m.BatchSyllabusPage })),
+);
+const NoticesPage = lazy(() =>
+  import('./pages/NoticesPage').then((m) => ({ default: m.NoticesPage })),
+);
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
 const MessagesPage = lazy(() =>
   import('./pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
 );
@@ -77,6 +95,12 @@ export const ROUTES: Array<{ path: string; element: ReactElement; permission?: P
   { path: 'questions', element: <QuestionsPage />, permission: 'tests.manage' },
   { path: 'tests', element: <TestsPage />, permission: 'tests.manage' },
   { path: 'tests/:id', element: <TestPage />, permission: 'tests.manage' },
+  { path: 'homework', element: <HomeworkPage />, permission: 'homework.manage' },
+  { path: 'homework/:id', element: <HomeworkDetailPage />, permission: 'homework.manage' },
+  { path: 'syllabus', element: <SyllabusPage />, permission: 'timetable.read' },
+  { path: 'syllabus/:batchId', element: <BatchSyllabusPage />, permission: 'timetable.read' },
+  { path: 'notices', element: <NoticesPage />, permission: 'notices.send' },
+  { path: 'reports', element: <ReportsPage />, permission: 'reports.view' },
   { path: 'users', element: <UsersPage />, permission: 'users.read' },
   { path: 'settings', element: <SettingsPage />, permission: 'settings.manage' },
   { path: 'audit', element: <AuditPage />, permission: 'audit.read' },

@@ -5,6 +5,7 @@ import type { NotificationProviders } from '../notify/providers';
 import { AuditService } from './audit';
 import { JobQueue } from './jobs';
 import { SettingsService } from './settings';
+import { LocalFileStore, type FileStore } from './storage';
 
 export interface Log {
   info: (...args: never[]) => void;
@@ -23,6 +24,7 @@ export interface Services {
   audit: AuditService;
   jobs: JobQueue;
   notifier: Notifier;
+  storage: FileStore;
 }
 
 export function createServices(deps: {
@@ -31,6 +33,7 @@ export function createServices(deps: {
   providers: NotificationProviders;
   now?: () => Date;
   log: Log;
+  storage?: FileStore;
 }): Services {
   const now = deps.now ?? (() => new Date());
   const settings = new SettingsService(deps.db, now);
@@ -45,5 +48,6 @@ export function createServices(deps: {
     audit: new AuditService(deps.db),
     jobs,
     notifier: new Notifier(deps.db, jobs, settings, deps.providers, now),
+    storage: deps.storage ?? new LocalFileStore(deps.config.uploadDir),
   };
 }

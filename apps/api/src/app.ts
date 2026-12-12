@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
 import { readSessionToken } from './auth/guard';
@@ -60,6 +61,8 @@ export async function buildApp(deps: AppDeps) {
 
   await app.register(cors, { origin: config.corsOrigins, credentials: true });
   await app.register(cookie);
+  // Uploads (homework, submissions, notices); the files route sets the size limit.
+  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 5 } });
 
   app.decorateRequest('auth', null);
   app.addHook('preHandler', async (request) => {

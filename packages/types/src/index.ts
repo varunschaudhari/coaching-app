@@ -11,3 +11,6 @@ export * from './admissions';
 export * from './fees';
 export * from './attendance';
 export * from './exams';
+export * from './homework';
+export * from './notices';
+export * from './dashboard';
