@@ -1,0 +1,89 @@
+import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
+import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
+import { readSessionToken } from './auth/guard';
+import { PermissionService } from './auth/permissions';
+import { registerAuthRoutes } from './auth/routes';
+import { AuthService } from './auth/service';
+import type { AppConfig } from './config';
+import { AppError } from './errors';
+import type { Repositories } from './repositories/types';
+import { createSmsProvider, type SmsProvider } from './sms';
+import { registerUserRoutes } from './users/routes';
+
+export interface AppDeps {
+  config: AppConfig;
+  repos: Repositories;
+  /** Defaults to the provider named by config.smsProvider. */
+  sms?: SmsProvider;
+  now?: () => Date;
+  logger?: FastifyServerOptions['logger'];
+}
+
+export async function buildApp(deps: AppDeps) {
+  const { config, repos } = deps;
+  const now = deps.now ?? (() => new Date());
+
+  const app = Fastify({
+    logger: deps.logger ?? { level: config.logLevel },
+    // Passenger (and Cloudflare) sit in front of the app.
+    trustProxy: true,
+    bodyLimit: 1024 * 1024,
+  });
+
+  const sms = deps.sms ?? createSmsProvider(config, app.log);
+  const permissions = new PermissionService(repos.permissions, now);
+  const auth = new AuthService({
+    repos,
+    sms,
+    permissions,
+    secret: config.authSecret,
+    otp: config.otp,
+    sessionTtlMs: config.sessionTtlMs,
+    now,
+    log: app.log,
+  });
+
+  await app.register(cors, { origin: config.corsOrigins, credentials: true });
+  await app.register(cookie);
+
+  app.decorateRequest('auth', null);
+  app.addHook('preHandler', async (request) => {
+    const token = readSessionToken(request);
+    if (!token) return;
+    const ctx = await auth.authenticate(token);
+    if (ctx) request.auth = { ...ctx, token };
+  });
+
+  app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
+    if (error instanceof AppError) {
+      if (error.retryAfterSeconds) reply.header('retry-after', String(error.retryAfterSeconds));
+      return reply.status(error.statusCode).send({
+        error: { code: error.code, message: error.message, details: error.details },
+      });
+    }
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      return reply.status(status).send({
+        error: {
+          code: status === 404 ? 'not_found' : 'validation_error',
+          message: error.message,
+        },
+      });
+    }
+    request.log.error({ err: error }, 'Unhandled error');
+    return reply.status(500).send({
+      error: { code: 'internal_error', message: 'Something went wrong. Please try again.' },
+    });
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } }),
+  );
+
+  app.get('/health', async () => ({ status: 'ok' }));
+  registerAuthRoutes(app, auth, config);
+  registerUserRoutes(app, repos);
+
+  return app;
+}

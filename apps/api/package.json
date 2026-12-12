@@ -1,0 +1,33 @@
+{
+  "name": "@coaching/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "REST API for the coaching app. Runs under cPanel's Setup Node.js App (Passenger).",
+  "main": "app.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "node scripts/build.mjs",
+    "start": "node app.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/scripts/migrate.ts",
+    "db:seed": "tsx src/scripts/seed.ts"
+  },
+  "dependencies": {
+    "@coaching/types": "workspace:*",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.9",
+    "mysql2": "^3.26.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  }
+}
