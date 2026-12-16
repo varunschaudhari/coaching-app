@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { errorMessage, useApi } from '../api';
 import { ChildSwitcher, useFamily, useForChild, useGet, useWrite } from '../hooks';
+import { doubtsInboxPath } from '../logic';
 import { useNav } from '../nav';
 import { useUser } from '../session';
 import { ink, radius, space, tones, useTheme, type Tone } from '../theme';
@@ -38,7 +39,6 @@ import { AttachButton } from './Files';
 import { Attachments, VoiceRecorder } from './Media';
 
 const MINE = '/me/doubts';
-const INBOX = '/doubts';
 
 const STATUS_TONE: Record<DoubtStatus, Tone> = { open: 'warn', answered: 'info', resolved: 'good' };
 
@@ -402,7 +402,7 @@ export function DoubtThreadScreen({ id, staff }: { id: number; staff: boolean })
   const q = useGet<DoubtDetail>(`/doubts/${id}`, { refetchInterval: 30_000 });
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<FileRef[]>([]);
-  const lists = [[`/doubts/${id}`], [MINE], [INBOX]];
+  const lists = [[`/doubts/${id}`], [MINE], [doubtsInboxPath(user.role)]];
 
   const reply = useWrite(
     () =>
@@ -587,15 +587,20 @@ export function DoubtThreadScreen({ id, staff }: { id: number; staff: boolean })
 
 export function TeacherDoubtsScreen() {
   const nav = useNav();
+  const user = useUser();
   const [status, setStatus] = useState<DoubtStatus>('open');
-  const q = useGet<{ items: Doubt[] }>(INBOX, { refetchInterval: 60_000 });
+  const q = useGet<{ items: Doubt[] }>(doubtsInboxPath(user.role), { refetchInterval: 60_000 });
   const items = q.data?.items ?? [];
   const shown = items.filter((d) => d.status === status);
   const count = (s: DoubtStatus) => items.filter((d) => d.status === s).length;
   return (
     <Screen
       title="Doubts"
-      subtitle="Oldest first. Each one is from a student in your batches."
+      subtitle={
+        user.role === 'teacher'
+          ? 'Oldest first. Each one is from a student in your batches.'
+          : 'Oldest first. Every doubt from every batch.'
+      }
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
     >

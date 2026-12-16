@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import type { ReactNode } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { LOCALE_LABELS, LOCALES } from '@coaching/i18n';
+import { ROLE_LABELS } from '@coaching/types';
 import { useFamily } from '../hooks';
 import { useI18n } from '../i18n';
 import type { AppRole } from '../logic';
@@ -51,7 +52,9 @@ export function MoreScreen({ role, links }: { role: AppRole; links: MoreLink[] }
           <View style={{ flex: 1 }}>
             <T v="heading">{user.name}</T>
             <T v="small">+91 {user.phone.replace(/^\+?91/, '')}</T>
-            <T v="caption">{t(`mobile.role.${role}`)}</T>
+            <T v="caption">
+              {user.role === role ? t(`mobile.role.${role}`) : ROLE_LABELS[user.role]}
+            </T>
           </View>
         </Row>
       </Card>
