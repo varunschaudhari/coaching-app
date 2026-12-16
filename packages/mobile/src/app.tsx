@@ -5,11 +5,11 @@ import { AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiProvider, createMobileApi, useApi } from './api';
 import { FamilyProvider, useFamily, useGet } from './hooks';
-import type { AppRole } from './logic';
+import { doubtsInboxPath, isAdminInTeacherApp, type AppRole } from './logic';
 import { Navigator, useNav, type Tab } from './nav';
 import { I18nProvider, useSyncLocale, useT } from './i18n';
 import { registerPush } from './push';
-import { SessionProvider, useSession } from './session';
+import { SessionProvider, useSession, useUser } from './session';
 import { ink, ThemeProvider } from './theme';
 import { Loading } from './ui';
 import type { MessageKey } from '@coaching/i18n';
@@ -65,11 +65,16 @@ function FamilySyllabus() {
 
 function useTabs(role: AppRole): Tab[] {
   const t = useT();
+  const user = useUser();
+  // The super admin or owner in the teacher app: no payslips or meeting schedule of their own.
+  const admin = isAdminInTeacherApp(role, user.role);
   const notices = useNotices();
   const unread = notices.data?.unread ?? 0;
   // Answered doubts wait on the family; open ones wait on the teacher.
   const family = useGet<MyDoubts>('/me/doubts', { enabled: role !== 'teacher' });
-  const inbox = useGet<{ items: Doubt[] }>('/doubts', { enabled: role === 'teacher' });
+  const inbox = useGet<{ items: Doubt[] }>(doubtsInboxPath(user.role), {
+    enabled: role === 'teacher',
+  });
   const answered =
     family.data?.students.reduce(
       (n, s) => n + s.items.filter((d) => d.status === 'answered').length,
@@ -154,12 +159,20 @@ function useTabs(role: AppRole): Tab[] {
             icon: 'library-outline',
             render: () => <TeacherSyllabusScreen />,
           },
-          {
-            label: t('mobile.meetings'),
-            icon: 'people-circle-outline',
-            render: () => <TeacherMeetingsScreen />,
-          },
-          { label: t('mobile.myPay'), icon: 'wallet-outline', render: () => <TeacherPayScreen /> },
+          ...(admin
+            ? []
+            : [
+                {
+                  label: t('mobile.meetings'),
+                  icon: 'people-circle-outline',
+                  render: () => <TeacherMeetingsScreen />,
+                } satisfies MoreLink,
+                {
+                  label: t('mobile.myPay'),
+                  icon: 'wallet-outline',
+                  render: () => <TeacherPayScreen />,
+                } satisfies MoreLink,
+              ]),
           noticeLink,
         ]),
       ];
@@ -266,7 +279,7 @@ function useTabs(role: AppRole): Tab[] {
         noticeLink,
       ]),
     ];
-  }, [t, role, unread, answered, waiting]);
+  }, [t, role, admin, unread, answered, waiting]);
 }
 
 function TeacherTimetable() {

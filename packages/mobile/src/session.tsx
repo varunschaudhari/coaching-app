@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { ApiError } from '@coaching/api-client';
 import { tokenStore, useApi } from './api';
-import type { AppRole } from './logic';
+import { canUseApp, type AppRole } from './logic';
 import { unregisterPush } from './push';
 
 export const APP_LABEL: Record<AppRole, string> = {
@@ -49,7 +49,7 @@ export function SessionProvider({ role, children }: { role: AppRole; children: R
         return;
       }
       const res = await api.auth.me();
-      if (res.user.role !== role) {
+      if (!canUseApp(role, res.user.role)) {
         await tokenStore.clear();
         setWrongApp(
           `This app is for ${APP_LABEL[role]}s. Your number is set up as a ${res.user.role.replace('_', ' ')}, so please use that app.`,

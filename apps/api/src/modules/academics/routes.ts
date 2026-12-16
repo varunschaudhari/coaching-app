@@ -21,6 +21,8 @@ import {
   type Room,
   type Subject,
   STAFF_ROLES,
+  seesAllCentres,
+  type Role,
 } from '@coaching/types';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -555,6 +557,12 @@ export function registerAcademicsRoutes(
     const me = actor(request);
     if (me.role === 'teacher') {
       return { items: await academics.listSessions({ from: q.from, to: q.to, teacherId: me.id }) };
+    }
+    // The super admin and owner can use the teacher app too; they see every class.
+    if (seesAllCentres(me.role as Role)) {
+      return {
+        items: await academics.listSessions({ from: q.from, to: q.to, batchId: q.batchId }),
+      };
     }
     const batchIds = await academics.myBatchIds(me.id, me.role, q.batchId);
     return { items: await academics.listSessions({ from: q.from, to: q.to, batchIds }) };

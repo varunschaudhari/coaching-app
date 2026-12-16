@@ -1,6 +1,7 @@
 import {
   ATTENDANCE_LABELS,
   type AttendanceStatus,
+  type Batch,
   type ClassSession,
   type Homework,
   type SessionAttendance,
@@ -45,18 +46,24 @@ const CHOICES: Array<{ status: AttendanceStatus; short: string; tone: Tone }> = 
 
 /** The batches a teacher has taught or will teach around now, from their own classes. */
 export function useTeacherBatches() {
+  const user = useUser();
   const today = todayIst();
+  // A teacher's batches come from their classes; the super admin or owner sees every running batch.
+  const teacher = user.role === 'teacher';
   const q = useGet<{ items: ClassSession[] }>(
     `/me/sessions?from=${addDays(today, -45)}&to=${addDays(today, 30)}`,
+    { enabled: teacher },
   );
+  const all = useGet<{ items: Batch[] }>('/batches?active=true', { enabled: !teacher });
   const batches = useMemo(() => {
     const m = new Map<number, string>();
-    for (const s of q.data?.items ?? []) m.set(s.batchId, s.batchName);
+    if (teacher) for (const s of q.data?.items ?? []) m.set(s.batchId, s.batchName);
+    else for (const b of all.data?.items ?? []) m.set(b.id, b.name);
     return [...m.entries()]
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [q.data]);
-  return { batches, loading: q.isPending };
+  }, [teacher, q.data, all.data]);
+  return { batches, loading: teacher ? q.isPending : all.isPending };
 }
 
 export function TodayScreen() {

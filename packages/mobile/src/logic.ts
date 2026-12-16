@@ -9,10 +9,35 @@ import type {
   FeeInstalment,
   Homework,
   PaperQuestion,
+  Role,
   Submission,
 } from '@coaching/types';
 
 export type AppRole = 'student' | 'parent' | 'teacher';
+
+/**
+ * Who may sign in to each app. The super admin and the owner may also use the teacher app,
+ * to check what teachers see; the student and parent apps stay for their own role only.
+ */
+export const APP_ACCOUNT_ROLES: Record<AppRole, readonly Role[]> = {
+  student: ['student'],
+  parent: ['parent'],
+  teacher: ['teacher', 'super_admin', 'owner'],
+};
+
+export function canUseApp(app: AppRole, role: Role): boolean {
+  return APP_ACCOUNT_ROLES[app].includes(role);
+}
+
+/** True for the super admin or owner using the teacher app: they see every class, not only their own. */
+export function isAdminInTeacherApp(app: AppRole, role: Role): boolean {
+  return app === 'teacher' && role !== 'teacher' && canUseApp(app, role);
+}
+
+/** The doubts inbox. A teacher sees theirs and their batches'; an admin sees every doubt. */
+export function doubtsInboxPath(role: Role): string {
+  return role === 'teacher' ? '/doubts' : '/doubts?scope=all';
+}
 
 /** "Good morning" and friends, by the hour in India. */
 export function greeting(now: Date): string {

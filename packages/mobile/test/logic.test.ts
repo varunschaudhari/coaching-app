@@ -5,6 +5,9 @@ import {
   attendanceHeadroom,
   attendanceTone,
   canSubmit,
+  canUseApp,
+  doubtsInboxPath,
+  isAdminInTeacherApp,
   countdown,
   dueLabel,
   formatDate,
@@ -308,5 +311,40 @@ describe('liveJoinState', () => {
     expect(liveJoinState({ ...s, startTime: '00:05' }, '2026-12-12', '00:00', 15).opensAt).toBe(
       '00:00',
     );
+  });
+});
+
+describe('who may use each app', () => {
+  it('lets the super admin and owner into the teacher app', () => {
+    expect(canUseApp('teacher', 'teacher')).toBe(true);
+    expect(canUseApp('teacher', 'super_admin')).toBe(true);
+    expect(canUseApp('teacher', 'owner')).toBe(true);
+    expect(canUseApp('teacher', 'front_desk')).toBe(false);
+    expect(canUseApp('teacher', 'student')).toBe(false);
+    expect(canUseApp('teacher', 'parent')).toBe(false);
+  });
+
+  it('keeps the student and parent apps to their own role', () => {
+    expect(canUseApp('student', 'student')).toBe(true);
+    expect(canUseApp('parent', 'parent')).toBe(true);
+    for (const role of ['super_admin', 'owner', 'front_desk', 'teacher'] as const) {
+      expect(canUseApp('student', role)).toBe(false);
+      expect(canUseApp('parent', role)).toBe(false);
+    }
+    expect(canUseApp('student', 'parent')).toBe(false);
+    expect(canUseApp('parent', 'student')).toBe(false);
+  });
+
+  it('marks an admin in the teacher app', () => {
+    expect(isAdminInTeacherApp('teacher', 'super_admin')).toBe(true);
+    expect(isAdminInTeacherApp('teacher', 'owner')).toBe(true);
+    expect(isAdminInTeacherApp('teacher', 'teacher')).toBe(false);
+    expect(isAdminInTeacherApp('student', 'student')).toBe(false);
+  });
+
+  it('gives an admin every doubt and a teacher their own inbox', () => {
+    expect(doubtsInboxPath('teacher')).toBe('/doubts');
+    expect(doubtsInboxPath('super_admin')).toBe('/doubts?scope=all');
+    expect(doubtsInboxPath('owner')).toBe('/doubts?scope=all');
   });
 });

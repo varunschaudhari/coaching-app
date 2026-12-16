@@ -253,6 +253,30 @@ describeDb('academics: courses, batches and the timetable', () => {
       ).toBe(400);
     });
 
+    it('shows the super admin and owner every class in the teacher app', async () => {
+      const week = '/me/sessions?from=2026-12-14&to=2026-12-20';
+      const all = await t.ok<{ items: ClassSession[] }>(
+        'owner',
+        'GET',
+        '/timetable/sessions?from=2026-12-14&to=2026-12-20',
+      );
+      expect(all.items.length).toBeGreaterThan(1);
+      for (const who of ['superAdmin', 'owner'] as const) {
+        const mine = await t.ok<{ items: ClassSession[] }>(who, 'GET', week);
+        expect(mine.items.map((s) => s.id).sort()).toEqual(all.items.map((s) => s.id).sort());
+      }
+      const one = await t.ok<{ items: ClassSession[] }>(
+        'superAdmin',
+        'GET',
+        `${week}&batchId=${a.batch.id}`,
+      );
+      expect(one.items.length).toBeGreaterThan(0);
+      expect(one.items.every((s) => s.batchId === a.batch.id)).toBe(true);
+      // The front desk is not a teacher-app user and still sees no classes of its own here.
+      const desk = await t.ok<{ items: ClassSession[] }>('frontDesk', 'GET', week);
+      expect(desk.items).toHaveLength(0);
+    });
+
     it('moves future classes when a slot changes but keeps past ones', async () => {
       await t.ok(
         'owner',
