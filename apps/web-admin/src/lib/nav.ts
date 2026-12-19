@@ -1,4 +1,5 @@
 import type { MessageKey } from '@coaching/i18n';
+import type { TileTone } from '@coaching/theme';
 import type { Permission } from '@coaching/types';
 import {
   Award,
@@ -44,14 +45,17 @@ export interface NavItem {
 
 export interface NavGroup {
   label?: MessageKey;
+  /** The colour of this area's icon tiles, so pages are easy to find by colour too. */
+  tone: TileTone;
   items: NavItem[];
 }
 
 /** The sidebar. Each feature module adds its pages here. */
 export const NAV: NavGroup[] = [
-  { items: [{ to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
+  { tone: 'blue', items: [{ to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
   {
     label: 'nav.frontDesk',
+    tone: 'sky',
     items: [
       { to: '/enquiries', label: 'nav.enquiries', icon: Inbox, permission: 'enquiries.manage' },
       {
@@ -72,6 +76,7 @@ export const NAV: NavGroup[] = [
   },
   {
     label: 'nav.finance',
+    tone: 'green',
     items: [
       { to: '/fees', label: 'nav.fees', icon: IndianRupee, permission: 'fees.collect' },
       { to: '/refunds', label: 'nav.refunds', icon: RotateCcw, permission: 'fees.collect' },
@@ -80,6 +85,7 @@ export const NAV: NavGroup[] = [
   },
   {
     label: 'nav.academics',
+    tone: 'violet',
     items: [
       { to: '/batches', label: 'nav.batches', icon: Layers, permission: 'timetable.read' },
       {
@@ -124,10 +130,12 @@ export const NAV: NavGroup[] = [
   },
   {
     label: 'nav.communication',
+    tone: 'orange',
     items: [{ to: '/notices', label: 'nav.notices', icon: Megaphone, permission: 'notices.send' }],
   },
   {
     label: 'nav.insights',
+    tone: 'teal',
     items: [
       { to: '/reports', label: 'nav.reports', icon: BarChart3, permission: 'reports.view' },
       { to: '/centres', label: 'nav.centres', icon: Building2, permission: 'reports.view' },
@@ -136,6 +144,7 @@ export const NAV: NavGroup[] = [
   },
   {
     label: 'nav.admin',
+    tone: 'slate',
     items: [
       { to: '/users', label: 'nav.users', icon: Users, permission: 'users.read' },
       { to: '/settings', label: 'nav.settings', icon: Settings, permission: 'settings.manage' },
@@ -143,3 +152,19 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+/** The sidebar entry for a path (the longest match), with its area's colour. */
+export function navEntryFor(pathname: string): { item: NavItem; tone: TileTone } | null {
+  let best: { item: NavItem; tone: TileTone } | null = null;
+  for (const group of NAV) {
+    for (const item of group.items) {
+      const match =
+        item.to === '/'
+          ? pathname === '/'
+          : pathname === item.to || pathname.startsWith(`${item.to}/`);
+      if (match && (!best || item.to.length > best.item.to.length))
+        best = { item, tone: group.tone };
+    }
+  }
+  return best;
+}

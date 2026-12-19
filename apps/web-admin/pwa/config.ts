@@ -5,7 +5,7 @@ import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa';
  * Written out here because vite.config.ts loads this file before any TypeScript package.
  */
 export const APP_NAME = 'Coaching';
-export const THEME_COLOR = '#4f46e5';
+export const THEME_COLOR = '#2563eb';
 
 /** Background behind the app while it starts (Tailwind slate-50, the page background). */
 export const BACKGROUND_COLOR = '#f8fafc';

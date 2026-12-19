@@ -1,7 +1,7 @@
 /**
  * Brand tokens shared by the web admin and the three mobile apps.
  * The client's name, logo and colours come from the branding settings at runtime;
- * these defaults keep everything neutral until then.
+ * these defaults give a clean, modern blue look until then.
  */
 export interface Brand {
   appName: string;
@@ -14,7 +14,7 @@ export interface Brand {
 export const DEFAULT_BRAND: Brand = {
   appName: 'Coaching',
   shortName: 'C',
-  primaryColor: '#4f46e5',
+  primaryColor: '#2563eb',
   accentColor: '#f59e0b',
   logoUrl: '',
 };
@@ -112,5 +112,45 @@ export const STATUS_COLORS = {
   info: '#2563eb',
 } as const;
 
-export const RADIUS = { sm: 6, md: 10, lg: 14, xl: 20, full: 999 } as const;
+export const RADIUS = { sm: 8, md: 12, lg: 16, xl: 24, full: 999 } as const;
 export const SPACING = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+
+/** The page background: a very light, slightly cool grey so white cards stand out. */
+export const CANVAS = '#f5f7fb';
+
+/**
+ * Soft colour tiles behind icons, one hue per area of the app (fees, academics and so on),
+ * so people find things by colour as well as by name. Each pairs a light background with a
+ * strong foreground that passes WCAG AA contrast on it, and a solid colour for filled tiles.
+ */
+export const TILE_TONES = {
+  blue: { bg: '#e8f0fe', fg: '#1d4ed8', solid: '#2563eb' },
+  violet: { bg: '#f1ecfe', fg: '#6d28d9', solid: '#7c3aed' },
+  green: { bg: '#e6f6ee', fg: '#047857', solid: '#10b981' },
+  amber: { bg: '#fff4e0', fg: '#b45309', solid: '#f59e0b' },
+  rose: { bg: '#ffe9ee', fg: '#be123c', solid: '#f43f5e' },
+  sky: { bg: '#e3f5fd', fg: '#0369a1', solid: '#0ea5e9' },
+  teal: { bg: '#e0f6f3', fg: '#0f766e', solid: '#14b8a6' },
+  orange: { bg: '#ffeedf', fg: '#c2410c', solid: '#f97316' },
+  slate: { bg: '#eef1f6', fg: '#334155', solid: '#64748b' },
+} as const;
+export type TileTone = keyof typeof TILE_TONES;
+
+/** Typefaces. The web admin loads Plus Jakarta Sans; the apps use the phone's system font. */
+export const FONT = {
+  sans: "'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif",
+} as const;
+
+/** Contrast ratio between two hex colours (1 to 21), as WCAG defines it. */
+export function contrastRatio(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const n = parseInt(hex.replace('#', ''), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}

@@ -8,7 +8,7 @@ import { useI18n } from '../i18n';
 import type { AppRole } from '../logic';
 import { useNav } from '../nav';
 import { useSession, useUser } from '../session';
-import { space, useTheme } from '../theme';
+import { space, useTheme, type TileTone } from '../theme';
 import {
   Avatar,
   Card,
@@ -28,6 +28,8 @@ export interface MoreLink {
   render: () => ReactNode;
   badge?: number;
 }
+
+const LINK_TONES: TileTone[] = ['violet', 'green', 'amber', 'sky', 'rose', 'teal', 'orange'];
 
 export function MoreScreen({ role, links }: { role: AppRole; links: MoreLink[] }) {
   const user = useUser();
@@ -79,10 +81,10 @@ export function MoreScreen({ role, links }: { role: AppRole; links: MoreLink[] }
       {links.length ? (
         <Section title={t('mobile.alsoHere')}>
           <Card padded={false}>
-            {links.map((l) => (
+            {links.map((l, i) => (
               <ListItem
                 key={l.label}
-                left={<IconTile name={l.icon} tone="brand" size={36} />}
+                left={<IconTile name={l.icon} tone={LINK_TONES[i % LINK_TONES.length]} size={40} />}
                 title={l.label}
                 right={
                   l.badge ? (
@@ -115,14 +117,14 @@ export function MoreScreen({ role, links }: { role: AppRole; links: MoreLink[] }
         <Card padded={false}>
           {phone ? (
             <ListItem
-              left={<IconTile name="call-outline" tone="good" size={36} />}
+              left={<IconTile name="call-outline" tone="green" size={40} />}
               title={t('mobile.callOffice')}
               subtitle={phone}
               onPress={() => void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`)}
             />
           ) : null}
           <ListItem
-            left={<IconTile name="log-out-outline" tone="bad" size={36} />}
+            left={<IconTile name="log-out-outline" tone="rose" size={40} />}
             title={t('mobile.signOut')}
             onPress={confirmSignOut}
           />

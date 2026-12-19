@@ -1,13 +1,13 @@
 import { LOCALE_LABELS, LOCALES, type Locale } from '@coaching/i18n';
 import { ROLE_LABELS } from '@coaching/types';
-import { Globe, LogOut, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { CornerDownLeft, Globe, LogOut, Menu, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useBranding } from '../lib/branding';
 import { useI18n } from '../lib/i18n';
-import { NAV } from '../lib/nav';
+import { NAV, type NavItem } from '../lib/nav';
 import { useSession, useSignOut } from '../lib/session';
-import { Avatar, cn } from './ui';
+import { Avatar, IconTile, cn } from './ui';
 import { CentrePicker } from './CentrePicker';
 import { InstallButton } from './Pwa';
 
@@ -20,7 +20,7 @@ export function BrandMark({ size = 'md' }: { size?: 'md' | 'lg' }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 font-bold text-white shadow-md shadow-brand-600/30',
+        'inline-flex items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 font-bold text-white shadow-md shadow-brand-600/30',
         dim,
       )}
     >
@@ -40,11 +40,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex items-center gap-3 px-5 py-5">
         <BrandMark />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">{branding.appName}</p>
-          <p className="truncate text-xs text-slate-400">{institute.name}</p>
+          <p className="truncate text-[15px] font-bold text-slate-900">{branding.appName}</p>
+          <p className="truncate text-xs text-slate-500">{institute.name}</p>
         </div>
       </div>
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pt-1 pb-6">
         {NAV.map((group, i) => {
           const items = group.items.filter(
             (item) => !item.permission || permissions.includes(item.permission),
@@ -53,7 +53,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           return (
             <div key={i}>
               {group.label ? (
-                <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
                   {t(group.label)}
                 </p>
               ) : null}
@@ -66,22 +66,26 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       onClick={onNavigate}
                       className={({ isActive }) =>
                         cn(
-                          'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
+                          'group relative flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm transition',
                           isActive
-                            ? 'bg-white/10 text-white shadow-inner shadow-white/5'
-                            : 'text-slate-400 hover:bg-white/5 hover:text-slate-100',
+                            ? 'bg-brand-50 font-semibold text-brand-800'
+                            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                         )
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          <item.icon
-                            className={cn(
-                              'size-[18px]',
-                              isActive
-                                ? 'text-brand-300'
-                                : 'text-slate-500 group-hover:text-slate-300',
-                            )}
+                          {isActive ? (
+                            <span
+                              className="absolute top-2 bottom-2 -left-3 w-1 rounded-r-full bg-brand-600"
+                              aria-hidden
+                            />
+                          ) : null}
+                          <IconTile
+                            icon={item.icon}
+                            tone={isActive ? 'blue' : group.tone}
+                            solid={isActive}
+                            size="sm"
                           />
                           {t(item.label)}
                         </>
@@ -94,6 +98,75 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
+    </div>
+  );
+}
+
+/** Type a page name to jump to it, like the search box in most modern school apps. */
+function PageSearch() {
+  const { data } = useSession();
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const permissions = data?.permissions;
+  const pages = useMemo(
+    () =>
+      NAV.flatMap((g) =>
+        g.items
+          .filter((i) => !i.permission || permissions?.includes(i.permission))
+          .map((item) => ({ item, tone: g.tone })),
+      ),
+    [permissions],
+  );
+  const q = query.trim().toLowerCase();
+  const matches = q
+    ? pages.filter((p) => t(p.item.label).toLowerCase().includes(q)).slice(0, 7)
+    : [];
+  const go = (item: NavItem) => {
+    setQuery('');
+    setOpen(false);
+    navigate(item.to);
+  };
+
+  return (
+    <div className="relative w-full max-w-md">
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && matches[0]) go(matches[0].item);
+          if (e.key === 'Escape') setOpen(false);
+        }}
+        placeholder={t('search.pages')}
+        aria-label={t('search.pages')}
+        className="h-10 w-full rounded-xl border border-transparent bg-slate-100/80 pr-3 pl-10 text-sm text-slate-900 transition placeholder:text-slate-400 hover:bg-slate-100 focus:border-brand-300 focus:bg-white focus:ring-4 focus:ring-brand-500/10 focus:outline-none"
+      />
+      {open && matches.length ? (
+        <ul className="absolute inset-x-0 top-12 z-40 animate-pop-in rounded-xl border border-slate-200 bg-white p-1.5 shadow-pop">
+          {matches.map(({ item, tone }, i) => (
+            <li key={item.to}>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(item)}
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <IconTile icon={item.icon} tone={tone} size="sm" />
+                {t(item.label)}
+                {i === 0 ? <CornerDownLeft className="ml-auto size-3.5 text-slate-400" /> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -170,16 +243,16 @@ export function Layout() {
 
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-slate-950 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200/70 bg-white lg:block">
         <Sidebar />
       </aside>
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 animate-fade-in bg-slate-950">
+          <aside className="absolute inset-y-0 left-0 w-72 animate-fade-in bg-white">
             <button
               type="button"
-              className="absolute top-5 right-3 rounded-lg p-1.5 text-slate-400 hover:bg-white/10"
+              className="absolute top-5 right-3 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
             >
@@ -190,7 +263,7 @@ export function Layout() {
         </div>
       ) : null}
       <div className="lg:pl-64">
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <button
             type="button"
             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
@@ -199,6 +272,9 @@ export function Layout() {
           >
             <Menu className="size-5" />
           </button>
+          <div className="hidden flex-1 sm:block">
+            <PageSearch />
+          </div>
           <div className="ml-auto flex items-center gap-3">
             <InstallButton compact />
             <CentrePicker />

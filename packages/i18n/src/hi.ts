@@ -12,6 +12,7 @@ export const hi: Dictionary = {
   'action.edit': 'बदलें',
   'action.delete': 'हटाएं',
   'action.search': 'खोजें',
+  'search.pages': 'पेज खोजें…',
   'action.filter': 'फ़िल्टर',
   'action.export': 'एक्सेल में निकालें',
   'action.print': 'प्रिंट करें',

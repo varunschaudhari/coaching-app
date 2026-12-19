@@ -21,7 +21,7 @@ import {
   type HomeworkState,
 } from '../logic';
 import { useNav } from '../nav';
-import { ink, space, tones, type Tone } from '../theme';
+import { space, tones, type Tone } from '../theme';
 import {
   Badge,
   Button,
@@ -40,6 +40,7 @@ import {
   Segmented,
   Skeleton,
   T,
+  toneForId,
 } from '../ui';
 import { AttachButton, FileList } from './Files';
 
@@ -50,20 +51,6 @@ const STATE: Record<HomeworkState, { label: string; tone: Tone }> = {
   checked: { label: 'Checked', tone: 'good' },
   redo: { label: 'Redo', tone: 'bad' },
 };
-
-function SubjectDot({ color }: { color: string | null }) {
-  return (
-    <View
-      style={{
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-        backgroundColor: color ?? ink[300],
-        marginTop: 6,
-      }}
-    />
-  );
-}
 
 // ---------------- Students and parents ----------------
 
@@ -124,7 +111,7 @@ export function MyHomeworkScreen() {
               }
             >
               <Row style={{ alignItems: 'flex-start' }}>
-                <SubjectDot color={h.subjectColor} />
+                <IconTile name="book-outline" tone={toneForId(h.subjectId)} />
                 <View style={{ flex: 1 }}>
                   <T v="caption">{h.subjectName}</T>
                   <T v="heading" numberOfLines={2}>
@@ -388,7 +375,7 @@ export function TeacherHomeworkScreen() {
                 onPress={() => nav.push('Check homework', () => <CheckHomeworkScreen id={h.id} />)}
               >
                 <Row style={{ alignItems: 'flex-start' }}>
-                  <SubjectDot color={h.subjectColor} />
+                  <IconTile name="book-outline" tone={toneForId(h.subjectId)} />
                   <View style={{ flex: 1 }}>
                     <T v="caption">
                       {h.subjectName} · {h.batches.map((b) => b.name).join(', ')}

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ink, space, useTheme } from './theme';
+import { canvas, ink, space, useTheme } from './theme';
 import { Icon, type IconName } from './ui';
 
 /**
@@ -95,7 +95,7 @@ export function Navigator({ tabs }: { tabs: Tab[] }) {
 
   return (
     <NavContext.Provider value={nav}>
-      <View style={{ flex: 1, backgroundColor: ink[50] }}>
+      <View style={{ flex: 1, backgroundColor: canvas }}>
         {/* Tabs stay mounted underneath so their scroll position survives a push. */}
         <View style={{ flex: 1, display: top ? 'none' : 'flex' }}>{current?.render()}</View>
         {stack.map((p) => (
@@ -103,7 +103,7 @@ export function Navigator({ tabs }: { tabs: Tab[] }) {
             key={p.id}
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: ink[50], display: p === top ? 'flex' : 'none' },
+              { backgroundColor: canvas, display: p === top ? 'flex' : 'none' },
             ]}
           >
             <View style={[styles.stackHeader, { paddingTop: insets.top + 6 }]}>
@@ -139,10 +139,10 @@ export function Navigator({ tabs }: { tabs: Tab[] }) {
                   accessibilityLabel={t.label}
                   style={styles.tab}
                 >
-                  <View>
+                  <View style={[styles.tabIcon, on ? { backgroundColor: theme.brand[50] } : null]}>
                     <Icon
                       name={on ? t.iconActive : t.icon}
-                      size={24}
+                      size={22}
                       color={on ? theme.brand[600] : ink[400]}
                     />
                     {t.badge ? (
@@ -182,13 +182,19 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: ink[200],
     paddingTop: 8,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 8,
   },
-  tab: { flex: 1, alignItems: 'center', gap: 2 },
+  tab: { flex: 1, alignItems: 'center', gap: 3 },
+  tabIcon: { paddingHorizontal: 18, paddingVertical: 4, borderRadius: 999 },
   tabLabel: { fontSize: 11, fontWeight: '600' },
   dot: {
     position: 'absolute',
-    top: -4,
-    right: -10,
+    top: -2,
+    right: 6,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
