@@ -16,7 +16,6 @@
     "@coaching/i18n": "workspace:*",
     "@coaching/theme": "workspace:*",
     "@coaching/types": "workspace:*",
-    "@expo/vector-icons": "^15.0.2",
     "@tanstack/react-query": "^5.108.7",
     "lucide-react-native": "^1.94.0",
     "qrcode": "^1.5.4"

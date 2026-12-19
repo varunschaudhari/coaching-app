@@ -15,7 +15,7 @@ import { addDays, formatDate, formatTime, nextClass, nowHhmm, todayIst } from '.
 import { useNav } from '../nav';
 import { TeacherQrScreen } from './Qr';
 import { useUser } from '../session';
-import { ink, radius, space, tones, useTheme, type Tone } from '../theme';
+import { ink, space, tones, useTheme, type Tone } from '../theme';
 import {
   Avatar,
   Badge,
@@ -24,7 +24,9 @@ import {
   Empty,
   ErrorNote,
   Field,
+  HeroHeader,
   Notice,
+  QuickActions,
   Row,
   Screen,
   Section,
@@ -94,31 +96,45 @@ export function TodayScreen() {
       }}
       refreshing={q.isRefetching}
       header={
-        <View
-          style={{
-            backgroundColor: theme.brand[600],
-            padding: space.xl,
-            paddingTop: space.xxl * 2,
-            borderBottomLeftRadius: radius.xl,
-            borderBottomRightRadius: radius.xl,
-            marginHorizontal: -space.lg,
-            marginBottom: space.lg,
-          }}
-        >
-          <T v="small" color={theme.onBrand} style={{ opacity: 0.85 }}>
-            {t(helloKey(new Date()))},
-          </T>
-          <T v="display" color={theme.onBrand}>
-            {user.name.split(' ')[0]}
-          </T>
-          <T v="small" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
-            {live.length
+        <HeroHeader
+          eyebrow={`${t(helloKey(new Date()))},`}
+          title={user.name.split(' ')[0] ?? user.name}
+          subtitle={
+            live.length
               ? plural(t, live.length, 'mobile.classesOne', 'mobile.classesMany')
-              : t('mobile.noClasses')}
-          </T>
-        </View>
+              : t('mobile.noClasses')
+          }
+        />
       }
     >
+      <QuickActions
+        actions={[
+          {
+            label: t('mobile.timetable'),
+            icon: 'calendar-outline',
+            tone: 'violet',
+            onPress: () => nav.setTab('timetable'),
+          },
+          {
+            label: t('mobile.homework'),
+            icon: 'book-outline',
+            tone: 'green',
+            onPress: () => nav.setTab('homework'),
+          },
+          {
+            label: t('mobile.doubts'),
+            icon: 'help-buoy-outline',
+            tone: 'amber',
+            onPress: () => nav.setTab('doubts'),
+          },
+          {
+            label: t('mobile.syllabus'),
+            icon: 'library-outline',
+            tone: 'teal',
+            onPress: () => nav.push(t('mobile.syllabus'), () => <TeacherSyllabusScreen />),
+          },
+        ]}
+      />
       {next ? (
         <Card style={{ borderColor: theme.brand[200] }}>
           <Row style={{ justifyContent: 'space-between' }}>

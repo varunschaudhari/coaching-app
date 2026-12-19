@@ -25,8 +25,20 @@ import {
 import { helloKey, plural, useT } from '../i18n';
 import { useNav } from '../nav';
 import { useUser } from '../session';
-import { radius, space, tones, useTheme } from '../theme';
-import { Badge, Card, IconTile, ListItem, Row, Screen, Section, Skeleton, T } from '../ui';
+import { space, tones, useTheme } from '../theme';
+import {
+  Badge,
+  Card,
+  HeroHeader,
+  IconTile,
+  ListItem,
+  QuickActions,
+  Row,
+  Screen,
+  Section,
+  Skeleton,
+  T,
+} from '../ui';
 import { AttendanceSummary } from './Attendance';
 import { HomeworkDetailScreen } from './Homework';
 import { NoticeCard, NoticeScreen, useNotices } from './Notices';
@@ -92,32 +104,47 @@ export function FamilyHomeScreen({ role, goTo }: { role: AppRole; goTo: (tab: st
       onRefresh={refresh}
       refreshing={refreshing}
       header={
-        <View
-          style={{
-            backgroundColor: theme.brand[600],
-            padding: space.xl,
-            paddingTop: space.xxl * 2,
-            borderBottomLeftRadius: radius.xl,
-            borderBottomRightRadius: radius.xl,
-            marginHorizontal: -space.lg,
-            marginBottom: space.lg,
-          }}
-        >
-          <T v="small" color={theme.onBrand} style={{ opacity: 0.85 }}>
-            {t(helloKey(new Date()))},
-          </T>
-          <T v="display" color={theme.onBrand}>
-            {user.name.split(' ')[0]}
-          </T>
-          <T v="small" color={theme.onBrand} style={{ opacity: 0.85, marginTop: 4 }}>
-            {role === 'parent' && child
+        <HeroHeader
+          eyebrow={`${t(helloKey(new Date()))},`}
+          title={user.name.split(' ')[0] ?? user.name}
+          subtitle={
+            role === 'parent' && child
               ? t('mobile.childDoing', { name })
-              : (child?.batches.map((b) => b.name).join(', ') ?? theme.appName)}
-          </T>
-        </View>
+              : (child?.batches.map((b) => b.name).join(', ') ?? theme.appName)
+          }
+        />
       }
     >
       <ChildSwitcher />
+
+      <QuickActions
+        actions={[
+          {
+            label: t('mobile.timetable'),
+            icon: 'calendar-outline',
+            tone: 'violet',
+            onPress: () => goTo('timetable'),
+          },
+          {
+            label: t('mobile.homework'),
+            icon: 'book-outline',
+            tone: 'green',
+            onPress: () => goTo('homework'),
+          },
+          {
+            label: t('mobile.tests'),
+            icon: 'ribbon-outline',
+            tone: 'amber',
+            onPress: () => goTo('tests'),
+          },
+          {
+            label: t('mobile.fees'),
+            icon: 'wallet-outline',
+            tone: 'sky',
+            onPress: () => goTo('fees'),
+          },
+        ]}
+      />
 
       {sessions.isPending ? (
         <Skeleton />

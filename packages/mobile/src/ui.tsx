@@ -1,5 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,12 +15,25 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { iconFor, type IconName } from './icons';
 import { initials } from './logic';
 import { useInStack } from './nav';
-import { ink, radius, shadow, space, tones, useTheme, type Tone } from './theme';
+import {
+  canvas,
+  ink,
+  radius,
+  shadow,
+  space,
+  tile,
+  tones,
+  useTheme,
+  type TileTone,
+  type Tone,
+} from './theme';
 
-export type IconName = ComponentProps<typeof Ionicons>['name'];
+export type { IconName } from './icons';
 
+/** A Lucide icon by its short name. The selected state (a name without -outline) draws bolder. */
 export function Icon({
   name,
   size = 20,
@@ -31,7 +43,8 @@ export function Icon({
   size?: number;
   color?: string;
 }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  const { Glyph, strong } = iconFor(name);
+  return <Glyph size={size} color={color} strokeWidth={strong ? 2.4 : 2} />;
 }
 
 // ---------------- Text ----------------
@@ -519,26 +532,112 @@ export function IconTile({
   name,
   tone = 'info',
   size = 40,
+  solid = false,
 }: {
   name: IconName;
-  tone?: Tone | 'brand';
+  /** A status tone, the brand colour, or one of the shared tile colours. */
+  tone?: Tone | 'brand' | TileTone;
   size?: number;
+  /** A filled tile with a white icon. */
+  solid?: boolean;
 }) {
   const theme = useTheme();
-  const bg = tone === 'brand' ? theme.brand[50] : tones[tone].bg;
-  const fg = tone === 'brand' ? theme.brand[600] : tones[tone].fg;
+  const c =
+    tone === 'brand'
+      ? { bg: theme.brand[50], fg: theme.brand[600], solid: theme.brand[600] }
+      : tone in tile
+        ? tile[tone as TileTone]
+        : tones[tone as Tone];
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: radius.md,
-        backgroundColor: bg,
+        borderRadius: Math.round(size * 0.32),
+        backgroundColor: solid ? c.solid : c.bg,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Icon name={name} size={size / 2} color={fg} />
+      <Icon name={name} size={Math.round(size * 0.5)} color={solid ? '#ffffff' : c.fg} />
+    </View>
+  );
+}
+
+/** The coloured welcome block at the top of a home screen, with soft circles behind it. */
+export function HeroHeader({
+  eyebrow,
+  title,
+  subtitle,
+  children,
+}: {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  children?: ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.hero, { backgroundColor: theme.brand[600] }]}>
+      <View
+        style={[styles.heroBlob, { backgroundColor: theme.brand[400], top: -60, right: -40 }]}
+      />
+      <View
+        style={[
+          styles.heroBlob,
+          { backgroundColor: theme.brand[800], width: 140, height: 140, bottom: -50, left: -30 },
+        ]}
+      />
+      {eyebrow ? (
+        <T v="small" color={theme.onBrand} style={{ opacity: 0.85 }}>
+          {eyebrow}
+        </T>
+      ) : null}
+      <T v="display" color={theme.onBrand}>
+        {title}
+      </T>
+      {subtitle ? (
+        <T v="small" color={theme.onBrand} style={{ opacity: 0.9, marginTop: 4 }}>
+          {subtitle}
+        </T>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+const ID_TONES: TileTone[] = ['blue', 'violet', 'green', 'amber', 'rose', 'sky', 'teal', 'orange'];
+
+/** A steady tile colour for a subject or other record, so it looks the same everywhere. */
+export function toneForId(id: number): TileTone {
+  return ID_TONES[Math.abs(id) % ID_TONES.length]!;
+}
+
+export interface QuickAction {
+  label: string;
+  icon: IconName;
+  tone: TileTone;
+  onPress: () => void;
+}
+
+/** A row of colourful shortcuts, four across. */
+export function QuickActions({ actions }: { actions: QuickAction[] }) {
+  return (
+    <View style={[styles.card, styles.actions]}>
+      {actions.map((a) => (
+        <Pressable
+          key={a.label}
+          onPress={a.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={a.label}
+          style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
+        >
+          <IconTile name={a.icon} tone={a.tone} size={48} />
+          <Text style={styles.actionLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            {a.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -631,7 +730,7 @@ export function Notice({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ink[50] },
+  screen: { flex: 1, backgroundColor: canvas },
   scroll: { padding: space.lg, gap: space.md },
   header: {
     flexDirection: 'row',
@@ -649,11 +748,29 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#fff',
-    borderRadius: radius.lg,
+    borderRadius: radius.lg + 2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink[200],
+    borderColor: '#e6eaf1',
     ...shadow,
   },
+  hero: {
+    padding: space.xl,
+    paddingTop: space.xxl * 2,
+    marginTop: -space.lg,
+    borderBottomLeftRadius: radius.xl + 4,
+    borderBottomRightRadius: radius.xl + 4,
+    marginHorizontal: -space.lg,
+    marginBottom: space.lg,
+    overflow: 'hidden',
+  },
+  heroBlob: { position: 'absolute', width: 200, height: 200, borderRadius: 999, opacity: 0.45 },
+  actions: {
+    flexDirection: 'row',
+    paddingVertical: space.lg,
+    paddingHorizontal: space.sm,
+  },
+  action: { flex: 1, alignItems: 'center', gap: 8 },
+  actionLabel: { fontSize: 12, fontWeight: '600', color: ink[700] },
   cardPad: { padding: space.lg },
   sectionHead: {
     flexDirection: 'row',
@@ -663,7 +780,7 @@ const styles = StyleSheet.create({
   },
   button: {
     height: 52,
-    borderRadius: radius.md,
+    borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: space.xl,
     flexDirection: 'row',
@@ -674,7 +791,7 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '600' },
   input: {
     height: 52,
-    borderRadius: radius.md,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: ink[200],
     backgroundColor: '#fff',

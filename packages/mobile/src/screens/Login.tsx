@@ -23,6 +23,13 @@ function Hero({ subtitle }: { subtitle: string }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.hero, { backgroundColor: theme.brand[600], paddingTop: insets.top + 40 }]}>
+      <View style={[styles.blob, { backgroundColor: theme.brand[400], top: -70, right: -50 }]} />
+      <View
+        style={[
+          styles.blob,
+          { backgroundColor: theme.brand[800], width: 160, height: 160, top: 120, left: -60 },
+        ]}
+      />
       <View style={[styles.logo, { backgroundColor: theme.onBrand }]}>
         <T v="title" color={theme.brand[600]}>
           {theme.shortName}
@@ -236,13 +243,19 @@ export function ChangePasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: space.xxl, paddingBottom: 56 },
+  hero: { paddingHorizontal: space.xxl, paddingBottom: 64, overflow: 'hidden' },
+  blob: { position: 'absolute', width: 220, height: 220, borderRadius: 999, opacity: 0.45 },
   logo: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
+    width: 60,
+    height: 60,
+    borderRadius: radius.lg + 2,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
   },
   sheet: {
     flex: 1,

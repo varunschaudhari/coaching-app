@@ -1,4 +1,12 @@
-import { buildPalette, DEFAULT_BRAND, readableOn, type Palette } from '@coaching/theme';
+import {
+  buildPalette,
+  CANVAS,
+  DEFAULT_BRAND,
+  RADIUS,
+  readableOn,
+  TILE_TONES,
+  type Palette,
+} from '@coaching/theme';
 import type { PublicSettings } from '@coaching/types';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
@@ -37,13 +45,18 @@ export const tones = {
 export type Tone = keyof typeof tones;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
-export const radius = { sm: 8, md: 12, lg: 16, xl: 22, full: 999 } as const;
+export const radius = RADIUS;
+
+/** Screen background and the colour tiles behind icons, shared with the web admin. */
+export const canvas = CANVAS;
+export const tile = TILE_TONES;
+export type { TileTone } from '@coaching/theme';
 
 export const shadow = {
   shadowColor: '#0f172a',
-  shadowOpacity: 0.06,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.07,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
   elevation: 2,
 } as const;
 
