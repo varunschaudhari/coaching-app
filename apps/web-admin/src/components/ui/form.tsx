@@ -9,7 +9,7 @@ import {
 import { cn } from './cn';
 
 const control =
-  'block w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-500/10';
+  'block w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-500/10';
 
 interface FieldShell {
   label?: string;
@@ -73,7 +73,7 @@ export function Input({
         <input
           id={id}
           aria-invalid={error ? true : undefined}
-          className={cn(control, 'h-10', prefix ? 'pl-8' : '')}
+          className={cn(control, 'h-11', prefix ? 'pl-10' : '')}
           {...props}
         />
       </div>
@@ -139,7 +139,7 @@ export function Select({
         <select
           id={id}
           aria-invalid={error ? true : undefined}
-          className={cn(control, 'h-10 appearance-none pr-9')}
+          className={cn(control, 'h-11 appearance-none pr-9')}
           {...props}
         >
           {placeholder !== undefined ? <option value="">{placeholder}</option> : null}

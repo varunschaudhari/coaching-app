@@ -16,7 +16,7 @@ describeDb('settings, audit, notifications and jobs', () => {
       'GET',
       '/settings/public',
     );
-    expect(res.branding.primaryColor).toBe('#4f46e5');
+    expect(res.branding.primaryColor).toBe('#2563eb');
     expect(res.institute.name).toBe('Your Coaching Institute');
   });
 

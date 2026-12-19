@@ -12,6 +12,7 @@ export const mr: Dictionary = {
   'action.edit': 'बदला',
   'action.delete': 'काढून टाका',
   'action.search': 'शोधा',
+  'search.pages': 'पेज शोधा…',
   'action.filter': 'फिल्टर',
   'action.export': 'एक्सेलमध्ये काढा',
   'action.print': 'प्रिंट करा',

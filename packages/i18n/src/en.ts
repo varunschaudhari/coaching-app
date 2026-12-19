@@ -12,6 +12,7 @@ export const en = {
   'action.edit': 'Edit',
   'action.delete': 'Delete',
   'action.search': 'Search',
+  'search.pages': 'Search pages…',
   'action.filter': 'Filter',
   'action.export': 'Export to Excel',
   'action.print': 'Print',

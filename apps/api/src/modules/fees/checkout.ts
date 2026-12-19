@@ -79,7 +79,7 @@ function page(reply: FastifyReply, nonce: string, title: string, body: string) {
   .amount{font-size:36px;font-weight:700;margin:16px 0 4px;letter-spacing:-.02em}
   .tag{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;margin-top:12px}
   button,a.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600;margin-top:12px;cursor:pointer;text-decoration:none}
-  .primary{background:#4f46e5;color:#fff}
+  .primary{background:#2563eb;color:#fff}
   .ghost{background:#f1f5f9;color:#334155}
 </style>
 </head>
@@ -143,7 +143,7 @@ export function registerCheckoutRoutes(app: FastifyInstance, s: Services, fees: 
       prefill: info.prefill,
       callback_url: `${s.config.publicApiUrl}${callback}`,
       redirect: true,
-      theme: { color: '#4f46e5' },
+      theme: { color: '#2563eb' },
     };
     return page(
       reply,

@@ -33,7 +33,7 @@ export const instituteSettingsSchema = z.object({
 export const brandingSettingsSchema = z.object({
   appName: z.string().trim().min(1).max(60).default('Coaching'),
   shortName: z.string().trim().min(1).max(4).default('C'),
-  primaryColor: hex.default('#4f46e5'),
+  primaryColor: hex.default('#2563eb'),
   accentColor: hex.default('#f59e0b'),
   /** Public https URL of the logo; empty shows the short name in a badge. */
   logoUrl: z.union([z.literal(''), z.url()]).default(''),

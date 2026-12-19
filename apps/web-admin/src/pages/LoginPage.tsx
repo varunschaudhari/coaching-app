@@ -1,21 +1,44 @@
 import { isStaffRole, normalizeIndianMobile } from '@coaching/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { BarChart3, CalendarCheck, IndianRupee, KeyRound, ShieldCheck } from 'lucide-react';
+import type { TileTone } from '@coaching/theme';
+import {
+  BarChart3,
+  CalendarCheck,
+  IndianRupee,
+  KeyRound,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { BrandMark } from '../components/Layout';
 import { InstallButton } from '../components/Pwa';
-import { Alert, Button, Input } from '../components/ui';
+import { Alert, Button, IconTile, Input } from '../components/ui';
 import { api } from '../lib/api';
 import { useBranding } from '../lib/branding';
 import { errorMessage } from '../lib/errors';
 import { useT } from '../lib/i18n';
 import { meQueryKey, useSession, useSignOut } from '../lib/session';
 
-const HIGHLIGHTS = [
-  { icon: CalendarCheck, text: 'Batches, timetable and attendance in one place' },
-  { icon: IndianRupee, text: 'UPI fees, GST receipts and automatic reminders' },
-  { icon: BarChart3, text: 'Tests, ranks and reports parents can see' },
+const HIGHLIGHTS: Array<{ icon: LucideIcon; tone: TileTone; title: string; text: string }> = [
+  {
+    icon: CalendarCheck,
+    tone: 'violet',
+    title: 'Classes',
+    text: 'Batches, timetable and attendance in one place',
+  },
+  {
+    icon: IndianRupee,
+    tone: 'green',
+    title: 'Fees',
+    text: 'UPI fees, GST receipts and automatic reminders',
+  },
+  {
+    icon: BarChart3,
+    tone: 'amber',
+    title: 'Results',
+    text: 'Tests, ranks and reports parents can see',
+  },
 ];
 
 /** The two-column sign-in layout: brand panel on the left, the form on the right. */
@@ -23,7 +46,8 @@ function AuthLayout({ children }: { children: ReactNode }) {
   const { branding, institute } = useBranding();
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <div className="relative m-3 hidden overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-950 lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div className="bg-dots pointer-events-none absolute inset-0 opacity-50" aria-hidden />
         <div
           className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-brand-400/30 blur-3xl"
           aria-hidden
@@ -40,16 +64,20 @@ function AuthLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="relative max-w-md">
-          <h2 className="text-4xl leading-tight font-semibold tracking-tight text-white">
+          <h2 className="text-4xl leading-tight font-bold tracking-tight text-white">
             Run your institute from one calm, simple dashboard.
           </h2>
-          <ul className="mt-8 space-y-4">
+          <ul className="mt-8 space-y-3">
             {HIGHLIGHTS.map((h) => (
-              <li key={h.text} className="flex items-center gap-3 text-brand-100">
-                <span className="rounded-lg bg-white/10 p-2 ring-1 ring-white/15">
-                  <h.icon className="size-4" />
+              <li
+                key={h.text}
+                className="flex items-center gap-4 rounded-2xl bg-white/95 p-3.5 shadow-lg shadow-brand-950/20"
+              >
+                <IconTile icon={h.icon} tone={h.tone} />
+                <span>
+                  <span className="block text-sm font-bold text-slate-900">{h.title}</span>
+                  <span className="block text-sm text-slate-600">{h.text}</span>
                 </span>
-                {h.text}
               </li>
             ))}
           </ul>
@@ -61,7 +89,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
       </div>
 
       <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-sm rounded-3xl border border-slate-200/70 bg-white p-7 shadow-card sm:p-8">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <BrandMark />
             <p className="font-semibold">{branding.appName}</p>
@@ -118,7 +146,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('auth.title')}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{t('auth.title')}</h1>
       <p className="mt-1.5 text-sm text-slate-500">{t('auth.subtitle')}</p>
       <form className="mt-8 space-y-5" onSubmit={onSubmit}>
         <Input
@@ -187,7 +215,7 @@ export function ChangePasswordPage() {
 
   return (
     <AuthLayout>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('auth.newPassword.title')}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{t('auth.newPassword.title')}</h1>
       <p className="mt-1.5 text-sm text-slate-500">{t('auth.newPassword.subtitle')}</p>
       {session.data ? (
         <p className="mt-4 text-sm font-medium text-slate-700">{session.data.user.name}</p>
