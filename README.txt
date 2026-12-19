@@ -1,0 +1,4 @@
+APKs built from 6e80142a32c170be663d5296e9ce6e0de513852f for https://api.coaching.foreverstory.in
+b11a20d45ee33c1889e96274582ab8cbffa96e2cf255034b1f3f82f7e2520126  coaching-parent-0.1.0.apk
+460808a4a8caa90fc841b77ff0cff04cac3489547b63fb6cc2296720a2b7e0b6  coaching-student-0.1.0.apk
+fab57ca93b588868dd8627d9c457c5e773028292b0a4f5bc4a250b62185a2409  coaching-teacher-0.1.0.apk
